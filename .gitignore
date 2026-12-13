@@ -1,0 +1,56 @@
+# Secrets and machine-local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+*.p12
+id_ed25519*
+credentials*.json
+
+# Generated reports and local state
+reports/
+logs/
+tmp/
+.cache/
+
+# Editors and operating systems
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Containers and build output
+node_modules/
+dist/
+build/
+coverage/
+
+# AI model and data artifacts
+models/
+data/
+backups/
+*.gguf
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.zip
+*.tar
+*.gz
+*.zst
+*.7z

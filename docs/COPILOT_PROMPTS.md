@@ -1,0 +1,68 @@
+# Phase Prompts for Copilot
+
+Run these prompts in repository order.
+
+## Phase 0
+
+```text
+Inspect this repository and the current Ubuntu host. Implement only read-only
+verification for the independent-boot and storage gate. Do not mount disks, install
+packages, edit /etc, change firewall rules, or modify boot files. Generate a report
+under ./reports and stop if any expected MSI mount resolves to the Crucial disk.
+```
+
+## Phase 1
+
+```text
+Implement Phase 1 from docs/IMPLEMENTATION_PLAN.md. Generate reviewed base-OS,
+SSH, and firewall configuration artifacts plus explicit apply/rollback steps.
+Do not execute package installation or host-changing commands automatically.
+```
+
+## Phase 2
+
+```text
+Implement the Phase 2 NVIDIA probe and supported-driver selection workflow.
+Preserve Secure Boot, document MOK handling, and do not install a driver until
+the exact Ubuntu release and recommended package are reported.
+```
+
+## Phase 3
+
+```text
+Implement Phase 3 Docker Engine, Compose v2, and NVIDIA Container Toolkit
+configuration. Keep Docker TCP disabled, use no privileged containers, pin all
+images, and include a GPU test plus rollback.
+```
+
+## Phase 4
+
+```text
+Implement the /srv directory and least-privilege storage plan. Generate commands
+and permissions documentation, but do not mount Windows partitions and do not
+modify disks.
+```
+
+## Phase 5
+
+```text
+Implement one inference service from the Phase 5 choices. Select the smallest
+compatible option, pin its image, bind it privately, persist state, add health
+checks, and provide a representative model test plus rollback.
+```
+
+## Phase 6
+
+```text
+Implement monitoring, backup manifests, and a restore test for Phase 6. Do not
+include model payloads or secrets. Make destructive restore behavior require an
+explicit reviewed target.
+```
+
+## Phase 7
+
+```text
+Implement Tailscale and UFW hardening for Phase 7. Expose no public ports.
+Require an existing SSH session, test a second connection, and include rollback
+commands before closing the session.
+```
