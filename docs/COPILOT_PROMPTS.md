@@ -47,8 +47,9 @@ Phase 3 artifacts.
 
 ```text
 Implement the /srv directory and least-privilege storage plan. Generate commands
-and permissions documentation, but do not mount Windows partitions and do not
-modify disks.
+and permissions documentation using scripts/phase4-apply-srv-layout.sh,
+scripts/phase4-storage-audit.sh, and docs/PHASE_4_RUNBOOK.md. Do not mount
+Windows partitions and do not modify disks.
 ```
 
 ## Phase 5

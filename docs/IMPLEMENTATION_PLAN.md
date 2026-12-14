@@ -192,12 +192,37 @@ Requirements:
 
 Goal: Create the `/srv` application layout with least privilege.
 
+Prerequisites:
+
+- Phase 3 acceptance checks pass.
+- `docs/PHASE_4_RUNBOOK.md` has been reviewed.
+- Service user/group identity is confirmed.
+
 Acceptance:
 
+```bash
+sudo ./scripts/phase4-apply-srv-layout.sh \
+  --confirm I_UNDERSTAND_PHASE4_HOST_CHANGES \
+  --service-user "<service-user>" \
+  --service-group "<service-group>"
+./scripts/phase4-storage-audit.sh \
+  --service-user "<service-user>" \
+  --service-group "<service-group>" \
+  --output-dir ./reports
+```
+
+Verification output:
+
+- `./reports/phase4-storage-audit-*.txt` exists.
 - Directories have explicit ownership and modes.
 - No world-writable service directory.
 - Models and service data are separated.
 - A restore location exists outside the running container data.
+
+Rollback:
+
+- Follow `docs/PHASE_4_RUNBOOK.md` rollback steps.
+- Keep an active SSH session open until rollback completion.
 
 Important: Windows volume mounting is a separate reviewed task. Default to no mount.
 
