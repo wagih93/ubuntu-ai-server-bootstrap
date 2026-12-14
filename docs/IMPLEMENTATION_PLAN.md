@@ -153,13 +153,33 @@ decision is unexplained.
 
 Goal: Docker Engine, Compose v2, and GPU container access.
 
+Prerequisites:
+
+- Phase 2 acceptance checks pass.
+- `docs/PHASE_3_RUNBOOK.md` has been reviewed.
+- Host `nvidia-smi` succeeds before container testing.
+
 Acceptance:
 
 ```bash
+./scripts/phase3-docker-probe.sh --output-dir ./reports
+./scripts/phase3-docker-probe.sh --run-gpu-test --output-dir ./reports
 docker version
 docker compose version
-docker run --rm --gpus all <reviewed-test-image> nvidia-smi
+docker run --rm --gpus all nvidia/cuda:12.4.1-base-ubuntu22.04 nvidia-smi
 ```
+
+Verification output:
+
+- `./reports/phase3-docker-probe-*.txt` exists.
+- Docker context has no `tcp://` endpoint.
+- Docker runtimes include `nvidia`.
+- GPU container test succeeds with pinned image.
+
+Rollback:
+
+- Follow `docs/PHASE_3_RUNBOOK.md` rollback steps.
+- Keep an active SSH session open until rollback completion.
 
 Requirements:
 

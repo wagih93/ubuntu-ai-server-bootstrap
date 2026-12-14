@@ -11,6 +11,7 @@ required_files=(
     "docs/IMPLEMENTATION_PLAN.md"
     "docs/PHASE_1_RUNBOOK.md"
     "docs/PHASE_2_RUNBOOK.md"
+    "docs/PHASE_3_RUNBOOK.md"
     "docs/COPILOT_PROMPTS.md"
     "scripts/collect-host-inventory.sh"
     "scripts/verify-phase0-install.sh"
@@ -18,8 +19,10 @@ required_files=(
     "scripts/phase1-apply-ssh-template.sh"
     "scripts/phase1-health-check.sh"
     "scripts/phase2-gpu-probe.sh"
+    "scripts/phase3-docker-probe.sh"
     "templates/phase1/ssh/60-ai-server-hardening.conf"
     "templates/phase1/ufw/phase1-ufw-policy.txt"
+    "templates/phase3/docker/daemon.json"
 )
 
 failed=0

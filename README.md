@@ -66,9 +66,9 @@ See `docs/IMPLEMENTATION_PLAN.md` for exact deliverables and stop conditions.
 ## Current implementation policy
 
 This repository contains planning, Phase 0 read-only verification helpers,
-reviewed Phase 1 scripts/templates, and a Phase 2 read-only GPU/driver probe.
-Host-changing scripts are provided for manual, explicit execution only and are
-never run automatically.
+reviewed Phase 1 scripts/templates, a Phase 2 read-only GPU/driver probe, and
+Phase 3 Docker/NVIDIA Toolkit review artifacts. Host-changing scripts are
+provided for manual, explicit execution only and are never run automatically.
 
 Disk formatting/partitioning, bootloader changes, and service deployment beyond
 the current implemented phase remain intentionally deferred.

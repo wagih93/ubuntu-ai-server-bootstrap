@@ -38,7 +38,9 @@ scripts/phase2-gpu-probe.sh and docs/PHASE_2_RUNBOOK.md for the reviewed workflo
 ```text
 Implement Phase 3 Docker Engine, Compose v2, and NVIDIA Container Toolkit
 configuration. Keep Docker TCP disabled, use no privileged containers, pin all
-images, and include a GPU test plus rollback.
+images, and include a GPU test plus rollback. Use scripts/phase3-docker-probe.sh,
+docs/PHASE_3_RUNBOOK.md, and templates/phase3/docker/daemon.json as the reviewed
+Phase 3 artifacts.
 ```
 
 ## Phase 4
