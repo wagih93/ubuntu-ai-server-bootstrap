@@ -112,6 +112,12 @@ Rollback:
 
 Goal: Stable GPU operation with Secure Boot respected.
 
+Prerequisites:
+
+- Phase 1 acceptance checks pass.
+- `docs/PHASE_2_RUNBOOK.md` has been reviewed.
+- A reboot window is available for potential MOK enrollment.
+
 Copilot may implement:
 
 - Read-only GPU/driver probe.
@@ -122,10 +128,23 @@ Copilot may implement:
 Acceptance:
 
 ```bash
+./scripts/phase2-gpu-probe.sh --output-dir ./reports
 ubuntu-drivers devices
 nvidia-smi
 dkms status
 ```
+
+Verification output:
+
+- `./reports/phase2-gpu-probe-*.txt` exists.
+- `ubuntu-drivers devices` reports a recommended package.
+- `nvidia-smi` succeeds.
+- `dkms status` succeeds.
+
+Rollback:
+
+- Follow `docs/PHASE_2_RUNBOOK.md` rollback steps.
+- Keep the active SSH session open until rollback completion.
 
 Stop if the driver is unsigned or unsupported, `nvidia-smi` fails, or a secure-boot
 decision is unexplained.

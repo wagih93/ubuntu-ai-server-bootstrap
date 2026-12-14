@@ -29,7 +29,8 @@ host-changing commands automatically.
 ```text
 Implement the Phase 2 NVIDIA probe and supported-driver selection workflow.
 Preserve Secure Boot, document MOK handling, and do not install a driver until
-the exact Ubuntu release and recommended package are reported.
+the exact Ubuntu release and recommended package are reported. Use
+scripts/phase2-gpu-probe.sh and docs/PHASE_2_RUNBOOK.md for the reviewed workflow.
 ```
 
 ## Phase 3
