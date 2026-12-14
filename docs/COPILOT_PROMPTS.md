@@ -57,7 +57,9 @@ Windows partitions and do not modify disks.
 ```text
 Implement one inference service from the Phase 5 choices. Select the smallest
 compatible option, pin its image, bind it privately, persist state, add health
-checks, and provide a representative model test plus rollback.
+checks, and provide a representative model test plus rollback. Use
+compose/phase5-ollama.compose.yml, scripts/phase5-ollama-health-check.sh, and
+docs/PHASE_5_RUNBOOK.md as the reviewed Phase 5 artifacts.
 ```
 
 ## Phase 6

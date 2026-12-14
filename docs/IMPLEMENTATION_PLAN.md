@@ -230,6 +230,12 @@ Important: Windows volume mounting is a separate reviewed task. Default to no mo
 
 Goal: Run one local model endpoint.
 
+Prerequisites:
+
+- Phase 4 acceptance checks pass.
+- `docs/PHASE_5_RUNBOOK.md` has been reviewed.
+- Docker/NVIDIA runtime checks pass.
+
 Choose one engine only:
 
 1. Ollama
@@ -247,11 +253,28 @@ Deliverables:
 
 Acceptance:
 
+```bash
+docker compose -f compose/phase5-ollama.compose.yml config
+docker compose -f compose/phase5-ollama.compose.yml up -d
+./scripts/phase5-ollama-health-check.sh \
+  --check-model \
+  --model tinyllama:1.1b \
+  --check-restart \
+  --output-dir ./reports
+```
+
+Verification output:
+
 - GPU is visible inside the container.
 - Health endpoint responds.
 - One model completes a representative prompt.
 - Persistent state survives restart.
 - No sensitive port is exposed publicly.
+
+Rollback:
+
+- Follow `docs/PHASE_5_RUNBOOK.md` rollback steps.
+- Keep an active SSH session open until rollback completion.
 
 ## Phase 6 — Monitoring and recovery
 
