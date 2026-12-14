@@ -7,8 +7,10 @@ Run these prompts in repository order.
 ```text
 Inspect this repository and the current Ubuntu host. Implement only read-only
 verification for the independent-boot and storage gate. Do not mount disks, install
-packages, edit /etc, change firewall rules, or modify boot files. Generate a report
-under ./reports and stop if any expected MSI mount resolves to the Crucial disk.
+packages, edit /etc, change firewall rules, or modify boot files. Use
+./scripts/verify-phase0-install.sh with explicitly confirmed disk model substrings,
+generate reports under ./reports, and stop if any required Ubuntu mount resolves to
+the Crucial disk.
 ```
 
 ## Phase 1
@@ -16,7 +18,10 @@ under ./reports and stop if any expected MSI mount resolves to the Crucial disk.
 ```text
 Implement Phase 1 from docs/IMPLEMENTATION_PLAN.md. Generate reviewed base-OS,
 SSH, and firewall configuration artifacts plus explicit apply/rollback steps.
-Do not execute package installation or host-changing commands automatically.
+Use scripts/phase1-package-update.sh, scripts/phase1-apply-ssh-template.sh,
+templates/phase1/ufw/phase1-ufw-policy.txt, and scripts/phase1-health-check.sh
+as the reviewed Phase 1 workflow. Do not execute package installation or
+host-changing commands automatically.
 ```
 
 ## Phase 2

@@ -9,8 +9,15 @@ required_files=(
     "docs/ARCHITECTURE.md"
     "docs/INSTALL-CHECKLIST.md"
     "docs/IMPLEMENTATION_PLAN.md"
+    "docs/PHASE_1_RUNBOOK.md"
     "docs/COPILOT_PROMPTS.md"
     "scripts/collect-host-inventory.sh"
+    "scripts/verify-phase0-install.sh"
+    "scripts/phase1-package-update.sh"
+    "scripts/phase1-apply-ssh-template.sh"
+    "scripts/phase1-health-check.sh"
+    "templates/phase1/ssh/60-ai-server-hardening.conf"
+    "templates/phase1/ufw/phase1-ufw-policy.txt"
 )
 
 failed=0

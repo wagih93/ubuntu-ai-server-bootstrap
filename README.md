@@ -36,10 +36,19 @@ Do not implement this repository on Ubuntu until:
 ./scripts/collect-host-inventory.sh ./reports
 ```
 
-4. Review `docs/IMPLEMENTATION_PLAN.md`.
-5. Ask Copilot to implement one phase at a time.
-6. Review every generated command and diff before execution.
-7. Run phase acceptance checks before continuing.
+4. Run the Phase 0 storage/boot gate:
+
+```bash
+./scripts/verify-phase0-install.sh \
+  --ubuntu-disk-model "<confirmed-ubuntu-model-substring>" \
+  --windows-disk-model "<confirmed-windows-model-substring>" \
+  --output-dir ./reports
+```
+
+5. Review `docs/IMPLEMENTATION_PLAN.md`.
+6. Ask Copilot to implement one phase at a time.
+7. Review every generated command and diff before execution.
+8. Run phase acceptance checks before continuing.
 
 ## Planned phases
 
@@ -56,9 +65,12 @@ See `docs/IMPLEMENTATION_PLAN.md` for exact deliverables and stop conditions.
 
 ## Current implementation policy
 
-This repository currently contains planning and read-only verification helpers only.
-Package installation, firewall changes, mounts, bootloader changes, and service
-deployment are intentionally deferred.
+This repository contains planning, Phase 0 read-only verification helpers, and
+reviewed Phase 1 scripts/templates. Host-changing scripts are provided for manual,
+explicit execution only and are never run automatically.
+
+Disk formatting/partitioning, bootloader changes, and service deployment beyond
+the current implemented phase remain intentionally deferred.
 
 ## Quick checks
 

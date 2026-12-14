@@ -1,0 +1,15 @@
+# Phase 1 UFW policy template.
+# Review and run manually from an active SSH session with a second session ready.
+
+sudo ufw default deny incoming
+sudo ufw default allow outgoing
+sudo ufw allow OpenSSH
+
+# Optional: restrict SSH to trusted LAN only after validation.
+# sudo ufw delete allow OpenSSH
+# sudo ufw allow from <trusted-lan-cidr> to any port 22 proto tcp comment 'trusted-lan-ssh'
+
+# Enable only after confirming the second SSH session remains connected.
+# sudo ufw --force enable
+
+sudo ufw status verbose
