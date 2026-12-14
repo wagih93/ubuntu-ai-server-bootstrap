@@ -280,6 +280,12 @@ Rollback:
 
 Goal: Detect failures and prove recovery.
 
+Prerequisites:
+
+- Phase 5 acceptance checks pass.
+- `docs/PHASE_6_RUNBOOK.md` has been reviewed.
+- Backup archive is available for restore testing.
+
 Deliverables:
 
 - Host and container health checks.
@@ -290,9 +296,23 @@ Deliverables:
 
 Acceptance:
 
+```bash
+./scripts/phase6-health-snapshot.sh --output-dir ./reports
+sudo ./scripts/phase6-restore-test.sh \
+  --confirm I_UNDERSTAND_PHASE6_HOST_CHANGES \
+  --backup-archive /srv/backups/<backup-file>.tar.zst
+```
+
+Verification output:
+
 - Restart/power recovery behavior documented.
 - One backup is restored into an isolated test location.
 - Alert rules and log-retention limits are defined.
+
+Rollback:
+
+- Follow `docs/PHASE_6_RUNBOOK.md` rollback steps.
+- Keep an active SSH session open until rollback completion.
 
 ## Phase 7 — Remote access and hardening
 

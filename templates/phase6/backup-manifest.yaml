@@ -1,0 +1,52 @@
+version: 1
+description: Phase 6 backup manifest and retention policy
+
+backup_sets:
+  - name: ollama-service-state
+    paths:
+      - /srv/containers/ollama
+      - /srv/ai/models
+    frequency: daily
+    retention:
+      daily: 7
+      weekly: 4
+      monthly: 3
+
+  - name: project-data
+    paths:
+      - /srv/projects
+      - /srv/shared
+    frequency: daily
+    retention:
+      daily: 7
+      weekly: 4
+      monthly: 3
+
+  - name: config-snapshots
+    paths:
+      - /etc/ssh
+      - /etc/ufw
+      - /etc/docker/daemon.json
+    frequency: weekly
+    retention:
+      weekly: 8
+      monthly: 6
+
+restore_test:
+  location: /srv/backups/restore-test-<timestamp>
+  isolation: required
+  verification:
+    - path existence check
+    - service config diff review
+
+alerts:
+  disk_usage_warning_percent: 80
+  disk_usage_critical_percent: 90
+  gpu_temp_warning_c: 80
+  gpu_temp_critical_c: 88
+  container_unhealthy_timeout_minutes: 5
+
+log_retention:
+  report_days: 30
+  container_log_max_size: 10m
+  container_log_max_files: 5

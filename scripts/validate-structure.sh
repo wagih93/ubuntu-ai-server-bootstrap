@@ -14,6 +14,7 @@ required_files=(
     "docs/PHASE_3_RUNBOOK.md"
     "docs/PHASE_4_RUNBOOK.md"
     "docs/PHASE_5_RUNBOOK.md"
+    "docs/PHASE_6_RUNBOOK.md"
     "docs/COPILOT_PROMPTS.md"
     "scripts/collect-host-inventory.sh"
     "scripts/verify-phase0-install.sh"
@@ -25,10 +26,13 @@ required_files=(
     "scripts/phase4-apply-srv-layout.sh"
     "scripts/phase4-storage-audit.sh"
     "scripts/phase5-ollama-health-check.sh"
+    "scripts/phase6-health-snapshot.sh"
+    "scripts/phase6-restore-test.sh"
     "compose/phase5-ollama.compose.yml"
     "templates/phase1/ssh/60-ai-server-hardening.conf"
     "templates/phase1/ufw/phase1-ufw-policy.txt"
     "templates/phase3/docker/daemon.json"
+    "templates/phase6/backup-manifest.yaml"
 )
 
 failed=0

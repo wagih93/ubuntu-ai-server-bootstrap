@@ -67,7 +67,9 @@ docs/PHASE_5_RUNBOOK.md as the reviewed Phase 5 artifacts.
 ```text
 Implement monitoring, backup manifests, and a restore test for Phase 6. Do not
 include model payloads or secrets. Make destructive restore behavior require an
-explicit reviewed target.
+explicit reviewed target. Use scripts/phase6-health-snapshot.sh,
+scripts/phase6-restore-test.sh, templates/phase6/backup-manifest.yaml, and
+docs/PHASE_6_RUNBOOK.md as the reviewed Phase 6 artifacts.
 ```
 
 ## Phase 7
