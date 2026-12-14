@@ -318,13 +318,34 @@ Rollback:
 
 Goal: Private access without public exposure.
 
+Prerequisites:
+
+- Phase 6 acceptance checks pass.
+- `docs/PHASE_7_RUNBOOK.md` has been reviewed.
+- Tailscale service is authenticated and reachable from trusted device.
+
 Acceptance:
+
+```bash
+sudo ./scripts/phase7-apply-ufw-tailnet.sh \
+  --confirm I_UNDERSTAND_PHASE7_HOST_CHANGES \
+  --tailscale-interface tailscale0 \
+  --ssh-port 22
+./scripts/phase7-tailnet-audit.sh --output-dir ./reports
+```
+
+Verification output:
 
 - Tailscale device authentication works.
 - SSH is reachable from an authorized tailnet device.
 - UFW permits only documented paths.
 - Router has no forwarded SSH, Docker, database, or inference ports.
 - Secret files are absent from Git.
+
+Rollback:
+
+- Follow `docs/PHASE_7_RUNBOOK.md` rollback steps.
+- Keep an active SSH session open until rollback completion.
 
 ## Future Copilot prompts
 

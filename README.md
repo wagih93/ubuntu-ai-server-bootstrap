@@ -70,8 +70,9 @@ reviewed Phase 1 scripts/templates, a Phase 2 read-only GPU/driver probe, and
 Phase 3 Docker/NVIDIA Toolkit review artifacts, plus Phase 4 storage layout
 apply/audit scripts. Phase 5 includes a pinned Ollama compose stack and health
 checks. Phase 6 includes monitoring snapshots, backup manifest templates, and
-isolated restore-test tooling. Host-changing scripts are provided for manual,
-explicit execution only and are never run automatically.
+isolated restore-test tooling. Phase 7 adds Tailscale/UFW hardening artifacts.
+Host-changing scripts are provided for manual, explicit execution only and are
+never run automatically.
 
 Disk formatting/partitioning, bootloader changes, and service deployment beyond
 the current implemented phase remain intentionally deferred.

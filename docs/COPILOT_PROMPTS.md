@@ -77,5 +77,7 @@ docs/PHASE_6_RUNBOOK.md as the reviewed Phase 6 artifacts.
 ```text
 Implement Tailscale and UFW hardening for Phase 7. Expose no public ports.
 Require an existing SSH session, test a second connection, and include rollback
-commands before closing the session.
+commands before closing the session. Use templates/phase7/ufw-tailnet-policy.txt,
+scripts/phase7-apply-ufw-tailnet.sh, scripts/phase7-tailnet-audit.sh, and
+docs/PHASE_7_RUNBOOK.md as the reviewed Phase 7 artifacts.
 ```
