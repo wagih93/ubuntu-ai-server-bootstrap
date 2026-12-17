@@ -5,7 +5,7 @@ confirm_token_required="I_UNDERSTAND_PHASE7_HOST_CHANGES"
 confirm_token=""
 tailscale_interface="tailscale0"
 ssh_port="22"
-inference_port="11434"
+inference_port="8080"
 allow_lan_cidr=""
 enable_ufw=0
 backup_dir=""
@@ -17,7 +17,7 @@ Usage:
     --confirm I_UNDERSTAND_PHASE7_HOST_CHANGES \
     [--tailscale-interface tailscale0] \
     [--ssh-port 22] \
-    [--inference-port 11434] \
+    [--inference-port 8080] \
     [--allow-lan-cidr <cidr>] \
     [--enable-ufw] \
     [--backup-dir /var/backups/ubuntu-ai-server-bootstrap/phase7-ufw-<timestamp>]
@@ -131,11 +131,25 @@ if [[ -f /etc/ufw/user6.rules ]]; then
     cp -a /etc/ufw/user6.rules "$backup_dir/user6.rules.before"
 fi
 
+printf '\n=== Remove reviewed broad Phase 1 allows ===\n'
+ufw_status_before="$(ufw status 2>&1 || true)"
+if printf '%s\n' "$ufw_status_before" | grep -qE '^OpenSSH[[:space:]]+ALLOW IN[[:space:]]+Anywhere'; then
+    ufw --force delete allow OpenSSH
+fi
+if printf '%s\n' "$ufw_status_before" | grep -qE "^${ssh_port}/tcp[[:space:]]+ALLOW IN[[:space:]]+Anywhere"; then
+    ufw --force delete allow "$ssh_port/tcp"
+fi
+if printf '%s\n' "$ufw_status_before" | grep -qE "^${inference_port}/tcp[[:space:]]+ALLOW IN[[:space:]]+Anywhere"; then
+    ufw --force delete allow "$inference_port/tcp"
+fi
+
 ufw default deny incoming
 ufw default allow outgoing
 ufw allow in on "$tailscale_interface" to any port "$ssh_port" proto tcp comment 'tailscale-ssh'
+ufw allow in on "$tailscale_interface" to any port "$inference_port" proto tcp comment 'tailscale-inference'
 if [[ -n "$allow_lan_cidr" ]]; then
     ufw allow from "$allow_lan_cidr" to any port "$ssh_port" proto tcp comment 'trusted-lan-ssh'
+    ufw allow from "$allow_lan_cidr" to any port "$inference_port" proto tcp comment 'trusted-lan-inference'
 fi
 ufw deny "$inference_port"/tcp comment 'block-public-inference'
 

@@ -1,86 +1,107 @@
 # Ubuntu AI Server Bootstrap
 
-A Copilot-ready, staged repository for converting the MSI M450 installation into a
-stable Ubuntu Server AI host after the Windows migration to the Crucial P3 has been
-verified independently.
+Reusable, safety-gated tooling for turning an Ubuntu Server into a private local
+AI host. The server can provide OpenAI-compatible text, vision, and future
+image/TTS workloads to trusted clients over Tailscale.
 
-## Hardware target
+The first profile is **Qwen4-35B-A3B**, accessed from **Hermes Agent** on a
+second computer. The primary runtime is Strata's Qwen4 Compact pack; a
+llama.cpp GGUF profile is retained as a portable fallback. Run one large
+inference backend at a time on this single-GPU host.
 
-| Component | Target |
+## Reference hardware
+
+| Component | Reference |
 |---|---|
 | CPU | AMD Ryzen 5 7500F |
-| GPU | NVIDIA GeForce RTX 5060 Ti 16GB |
+| GPU | NVIDIA GeForce RTX 5060 Ti 16 GB |
 | RAM | 32 GB DDR5 |
-| Windows disk | Crucial P3 4 TB |
-| Ubuntu disk | MSI M450 1 TB |
-| Server OS | Ubuntu Server 26.04 LTS, amd64 |
+| OS | Ubuntu Server 26.04 LTS, amd64 |
+| Service storage | Independent ext4 `/srv` mount |
 
-## Safety gate
+Hardware identifiers are examples, not guesses. Confirm the real host with the
+read-only inventory before applying any configuration.
 
-Do not implement this repository on Ubuntu until:
+## What this repository manages
 
-1. Windows boots twice with the MSI physically absent.
-2. Ubuntu is installed on the MSI with the Crucial physically absent or definitively
-   unavailable to the installer.
-3. `lsblk`, `findmnt /`, `findmnt /boot/efi`, and `efibootmgr -v` prove that all
-   Ubuntu boot and system partitions are on the MSI.
-4. SSH access works and a second terminal/device is available for recovery.
+- Independent boot and storage verification without disk modification.
+- NVIDIA driver, Secure Boot, Docker, and NVIDIA Container Toolkit gates.
+- Explicit `/srv/ai` storage for models, runtime state, metrics, secrets, and backups.
+- A Strata launch/check workflow and a llama.cpp Compose profile.
+- OpenAI-compatible health checks for Hermes or other remote clients.
+- Host, GPU, container, request, queue, KV/context, and tokens-per-second telemetry.
+- Tailscale/UFW access controls, backups, restore tests, and public-repository hygiene.
 
-## Repository workflow
+It does **not** install packages, start services, download models, edit `/etc`, or
+expose a port automatically.
 
-1. Clone the repository on Ubuntu.
-2. Copy `.env.example` to `.env` and keep `.env` uncommitted.
-3. Run the read-only host inventory:
+## Manual gate before deployment
+
+1. Confirm an independent SSH session and a second recovery device.
+2. Run:
+
+   ```bash
+   ./scripts/collect-host-inventory.sh ./reports
+   ./scripts/validate-structure.sh
+   ./scripts/phase1-health-check.sh --output-dir ./reports
+   ./scripts/phase2-gpu-probe.sh --output-dir ./reports
+   ./scripts/phase3-docker-probe.sh --run-gpu-test --output-dir ./reports
+   ```
+
+3. Review `docs/INSTALL-CHECKLIST.md` and `docs/IMPLEMENTATION_PLAN.md`.
+4. Confirm the `/srv` service user, model files, API key file, and private
+   Tailscale address. Never put a key in `.env`.
+5. Apply storage and a runtime from their runbooks one step at a time.
+
+## First Qwen4 profile
+
+Use **Strata Compact** first on 16 GB VRAM:
+
+- Qwen4-35B-A3B
+- 64K context
+- one parallel request
+- vision disabled or CPU vision
+- PLE Q4
+- API key required
+- Tailscale-only client access
+
+llama.cpp remains the portable Q4_K_M fallback. Do not load both runtimes at
+once. See `docs/QWEN4_SETUP.md`, `docs/HERMES_CLIENT.md`, and
+`docs/MONITORING.md`.
+
+## Runtime workflow
 
 ```bash
-./scripts/collect-host-inventory.sh ./reports
-```
+cp .env.example .env
+# Populate only non-secret paths and ports in .env.
+# Keep 127.0.0.1 until Phase 7, then use the reviewed Tailscale IP for private
+# remote access; never use 0.0.0.0.
 
-4. Run the Phase 0 storage/boot gate:
+docker compose --env-file .env \
+  -f compose/llamacpp.compose.yml config
 
-```bash
-./scripts/verify-phase0-install.sh \
-  --ubuntu-disk-model "<confirmed-ubuntu-model-substring>" \
-  --windows-disk-model "<confirmed-windows-model-substring>" \
+./scripts/inference-health-check.sh \
+  --runtime auto \
+  --base-url http://127.0.0.1:8080 \
   --output-dir ./reports
 ```
 
-5. Review `docs/IMPLEMENTATION_PLAN.md`.
-6. Ask Copilot to implement one phase at a time.
-7. Review every generated command and diff before execution.
-8. Run phase acceptance checks before continuing.
+Strata is installed and launched natively using the reviewed commands in
+`docs/PHASE_5_RUNBOOK.md`; it is not started by this repository.
 
-## Planned phases
+## Safety boundaries
 
-- Phase 0: Installation and storage verification
-- Phase 1: Base OS, SSH, updates, and time synchronization
-- Phase 2: NVIDIA driver and GPU validation
-- Phase 3: Docker Engine and NVIDIA Container Toolkit
-- Phase 4: Secure storage and directory layout
-- Phase 5: First local inference service
-- Phase 6: Monitoring, backup, and restore tests
-- Phase 7: Tailscale and hardened remote access
-
-See `docs/IMPLEMENTATION_PLAN.md` for exact deliverables and stop conditions.
-
-## Current implementation policy
-
-This repository contains planning, Phase 0 read-only verification helpers,
-reviewed Phase 1 scripts/templates, a Phase 2 read-only GPU/driver probe, and
-Phase 3 Docker/NVIDIA Toolkit review artifacts, plus Phase 4 storage layout
-apply/audit scripts. Phase 5 includes a pinned Ollama compose stack and health
-checks. Phase 6 includes monitoring snapshots, backup manifest templates, and
-isolated restore-test tooling. Phase 7 adds Tailscale/UFW hardening artifacts.
-Host-changing scripts are provided for manual, explicit execution only and are
-never run automatically.
-
-Disk formatting/partitioning, bootloader changes, and service deployment beyond
-the current implemented phase remain intentionally deferred.
+- Never format, partition, clone, or write to an NVMe disk.
+- Never expose SSH, Docker, model APIs, or dashboards to the public Internet.
+- Never enable the Docker TCP socket or mount the Docker socket into a container.
+- Never commit `.env`, keys, reports, logs, model files, datasets, or backups.
+- Keep host-changing scripts confirmation-gated and review their rollback output.
+- Make public only after the checks in `docs/PUBLIC_REPOSITORY_CHECKLIST.md` pass.
 
 ## Quick checks
 
 ```bash
 git status --short
 ./scripts/validate-structure.sh
-./scripts/collect-host-inventory.sh ./reports
+git ls-files -ci --exclude-standard
 ```

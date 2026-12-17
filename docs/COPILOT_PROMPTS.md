@@ -55,19 +55,22 @@ Windows partitions and do not modify disks.
 ## Phase 5
 
 ```text
-Implement one inference service from the Phase 5 choices. Select the smallest
-compatible option, pin its image, bind it privately, persist state, add health
-checks, and provide a representative model test plus rollback. Use
-compose/phase5-ollama.compose.yml, scripts/phase5-ollama-health-check.sh, and
-docs/PHASE_5_RUNBOOK.md as the reviewed Phase 5 artifacts.
+Implement the selected inference profile without starting it automatically.
+Keep the Strata Qwen4 Compact and llama.cpp GGUF workflows mutually exclusive,
+require a private bind and API key, pin every container image, and preserve
+model state under /srv. Use docs/QWEN4_SETUP.md,
+compose/llamacpp.compose.yml, scripts/inference-health-check.sh, and
+docs/PHASE_5_RUNBOOK.md. Stop on public exposure or concurrent resident backends.
 ```
 
 ## Phase 6
 
 ```text
-Implement monitoring, backup manifests, and a restore test for Phase 6. Do not
-include model payloads or secrets. Make destructive restore behavior require an
-explicit reviewed target. Use scripts/phase6-health-snapshot.sh,
+Implement model-aware monitoring, backup manifests, and a restore test for
+Phase 6. Use Strata/llama.cpp metrics for queue, latency, context, and TPS; use
+Netdata/nvtop for host and GPU telemetry. Do not include model payloads or
+secrets. Make destructive restore behavior require an explicitly reviewed
+target. Use docs/MONITORING.md, scripts/phase6-health-snapshot.sh,
 scripts/phase6-restore-test.sh, templates/phase6/backup-manifest.yaml, and
 docs/PHASE_6_RUNBOOK.md as the reviewed Phase 6 artifacts.
 ```

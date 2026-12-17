@@ -4,7 +4,7 @@ set -Eeuo pipefail
 output_dir="./reports"
 tailscale_interface="tailscale0"
 ssh_port="22"
-inference_port="11434"
+inference_port="8080"
 
 usage() {
     cat <<'EOF'
@@ -15,7 +15,7 @@ Options:
   --output-dir <path>          Report output directory (default: ./reports)
   --tailscale-interface <if>   Tailscale interface (default: tailscale0)
   --ssh-port <port>            SSH port (default: 22)
-  --inference-port <port>      Inference port (default: 11434)
+  --inference-port <port>      Inference port (default: 8080)
   -h, --help                   Show this help
 
 Description:
@@ -121,6 +121,15 @@ else
     printf '%s\n' "$ufw_output"
     if ! printf '%s\n' "$ufw_output" | grep -q "$tailscale_interface"; then
         printf 'FAIL: no UFW rule references %s\n' "$tailscale_interface"
+        failed=1
+    fi
+    if ! printf '%s\n' "$ufw_output" | grep -q 'tailscale-inference'; then
+        printf 'FAIL: no private Tailscale inference rule found\n'
+        failed=1
+    fi
+    if printf '%s\n' "$ufw_output" | grep -Eq \
+        "^(OpenSSH|${ssh_port}/tcp|${inference_port}/tcp)[[:space:]]+ALLOW IN[[:space:]]+Anywhere"; then
+        printf 'FAIL: unrestricted SSH or inference allow remains in UFW\n'
         failed=1
     fi
 fi

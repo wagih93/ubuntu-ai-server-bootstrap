@@ -104,13 +104,16 @@ if [[ -z "$service_group" ]]; then
     service_group="$service_user"
 fi
 
-for command_name in date find findmnt getent id mkdir stat tee; do
+for command_name in date find findmnt getent grep id mkdir stat tee tr; do
     require_command "$command_name"
 done
 
 id "$service_user" >/dev/null 2>&1 || fail "Service user does not exist: $service_user"
 if ! getent group "$service_group" >/dev/null 2>&1; then
     fail "Service group does not exist: $service_group"
+fi
+if ! id -nG "$service_user" | tr ' ' '\n' | grep -Fx "$service_group" >/dev/null; then
+    fail "Service user $service_user is not a member of group $service_group"
 fi
 
 mkdir -p "$output_dir"
@@ -139,16 +142,34 @@ fi
 
 printf '\n=== Ownership and mode checks ===\n'
 check_path_state "$srv_root" "755" "root" "root"
-check_path_state "$srv_root/ai" "750" "root" "root"
+check_path_state "$srv_root/ai" "2750" "root" "$service_group"
 check_path_state "$srv_root/ai/models" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/models/qwen4" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/models/qwen4/strata" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/models/qwen4/gguf" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/models/vision" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/models/audio" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/models/image" "2750" "$service_user" "$service_group"
 check_path_state "$srv_root/ai/inference" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/inference/strata" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/inference/llamacpp" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/inference/hermes" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/inference/cache" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/secrets" "700" "$service_user" "$service_group"
+check_path_state "$srv_root/ai/metrics" "2750" "$service_user" "$service_group"
 check_path_state "$srv_root/projects" "2770" "$service_user" "$service_group"
 check_path_state "$srv_root/containers" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/containers/llamacpp" "2750" "$service_user" "$service_group"
+check_path_state "$srv_root/containers/monitoring" "2750" "$service_user" "$service_group"
 check_path_state "$srv_root/backups" "750" "root" "root"
 check_path_state "$srv_root/shared" "2770" "$service_user" "$service_group"
 
 printf '\n=== World-writable directory scan ===\n'
-world_writable_paths="$(find "$srv_root" -xdev -type d -perm -0002 -print)"
+world_writable_paths="$(
+    find "$srv_root" -xdev \
+        -path "$srv_root/lost+found" -prune -o \
+        -type d -perm -0002 -print
+)"
 if [[ -n "$world_writable_paths" ]]; then
     printf 'FAIL: world-writable directories detected\n'
     printf '%s\n' "$world_writable_paths"

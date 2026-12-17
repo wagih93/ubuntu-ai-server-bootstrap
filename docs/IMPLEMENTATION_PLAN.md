@@ -226,9 +226,9 @@ Rollback:
 
 Important: Windows volume mounting is a separate reviewed task. Default to no mount.
 
-## Phase 5 — First inference service
+## Phase 5 — Selectable private inference service
 
-Goal: Run one local model endpoint.
+Goal: Run one selected, replaceable model endpoint.
 
 Prerequisites:
 
@@ -236,17 +236,19 @@ Prerequisites:
 - `docs/PHASE_5_RUNBOOK.md` has been reviewed.
 - Docker/NVIDIA runtime checks pass.
 
-Choose one engine only:
+Select one engine at a time:
 
-1. Ollama
-2. llama.cpp
-3. vLLM, if compatible with host driver and GPU
+1. Strata for the primary Qwen4-35B-A3B Compact profile.
+2. llama.cpp for a portable Q4_K_M GGUF fallback.
+3. A future text/vision/image/TTS profile, with a separate VRAM and licensing
+   review.
 
 Deliverables:
 
-- Pinned container image.
+- Pinned container image where a container is used.
 - Persistent volumes.
-- Health endpoint.
+- OpenAI-compatible private endpoint and authentication.
+- Metrics endpoint when supported by the runtime.
 - Resource limits.
 - Loopback/LAN bind plan.
 - Upgrade and rollback commands.
@@ -254,22 +256,26 @@ Deliverables:
 Acceptance:
 
 ```bash
-docker compose -f compose/phase5-ollama.compose.yml config
-docker compose -f compose/phase5-ollama.compose.yml up -d
-./scripts/phase5-ollama-health-check.sh \
-  --check-model \
-  --model tinyllama:1.1b \
-  --check-restart \
+strata launch --family qwen4-35b-a3b --model Compact --context 64k \
+  --parallel 1 --vision off --access local --new-key --port 8080 --plan
+docker compose --env-file .env -f compose/llamacpp.compose.yml config
+./scripts/inference-health-check.sh \
+  --runtime auto \
+  --api-key-file /srv/ai/secrets/inference_api_key \
+  --model qwen4-35b-a3b \
+  --test-prompt \
   --output-dir ./reports
 ```
 
 Verification output:
 
-- GPU is visible inside the container.
-- Health endpoint responds.
+- GPU is visible to the active runtime.
+- `/health`, `/v1/models`, and a generation request succeed.
+- API key protection is verified.
 - One model completes a representative prompt.
 - Persistent state survives restart.
 - No sensitive port is exposed publicly.
+- Strata and llama.cpp are not resident concurrently.
 
 Rollback:
 
@@ -289,7 +295,8 @@ Prerequisites:
 Deliverables:
 
 - Host and container health checks.
-- Disk/GPU temperature monitoring.
+- Host/GPU/model metrics: queue, context, KV, latency, and TPS.
+- Netdata/Strata/nvtop plan and optional Prometheus history.
 - Backup manifests and retention plan.
 - Restore test.
 - UPS shutdown procedure.
@@ -297,7 +304,10 @@ Deliverables:
 Acceptance:
 
 ```bash
-./scripts/phase6-health-snapshot.sh --output-dir ./reports
+./scripts/phase6-health-snapshot.sh \
+  --base-url http://127.0.0.1:8080 \
+  --api-key-file /srv/ai/secrets/inference_api_key \
+  --output-dir ./reports
 sudo ./scripts/phase6-restore-test.sh \
   --confirm I_UNDERSTAND_PHASE6_HOST_CHANGES \
   --backup-archive /srv/backups/<backup-file>.tar.zst
@@ -306,6 +316,8 @@ sudo ./scripts/phase6-restore-test.sh \
 Verification output:
 
 - Restart/power recovery behavior documented.
+- Repeatable prompt/decode TPS and latency baseline documented.
+- Private dashboard and metrics exposure verified.
 - One backup is restored into an isolated test location.
 - Alert rules and log-retention limits are defined.
 

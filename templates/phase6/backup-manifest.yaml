@@ -2,15 +2,27 @@ version: 1
 description: Phase 6 backup manifest and retention policy
 
 backup_sets:
-  - name: ollama-service-state
+  - name: inference-service-config
     paths:
-      - /srv/containers/ollama
-      - /srv/ai/models
+      - /srv/ai/inference/strata
+      - /srv/ai/inference/llamacpp
+      - /srv/ai/inference/hermes
+      - /srv/ai/metrics
+      - /srv/containers/llamacpp
     frequency: daily
     retention:
       daily: 7
       weekly: 4
       monthly: 3
+
+  - name: model-catalog
+    paths:
+      - /srv/ai/models
+    exclude_large_payloads: true
+    frequency: monthly
+    retention:
+      monthly: 1
+    note: Back up manifests/checksums; re-download large model payloads.
 
   - name: project-data
     paths:
@@ -45,6 +57,8 @@ alerts:
   gpu_temp_warning_c: 80
   gpu_temp_critical_c: 88
   container_unhealthy_timeout_minutes: 5
+  inference_queue_warning: 2
+  inference_no_requests_after_health_failure_minutes: 5
 
 log_retention:
   report_days: 30

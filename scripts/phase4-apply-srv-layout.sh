@@ -87,12 +87,15 @@ if [[ -z "$service_group" ]]; then
 fi
 
 require_root
-for command_name in chmod date find getent id install mkdir stat tee; do
+for command_name in chmod date find getent grep id install mkdir stat tee tr; do
     require_command "$command_name"
 done
 
 id "$service_user" >/dev/null 2>&1 || fail "Service user does not exist: $service_user"
 getent group "$service_group" >/dev/null 2>&1 || fail "Service group does not exist: $service_group"
+if ! id -nG "$service_user" | tr ' ' '\n' | grep -Fx "$service_group" >/dev/null; then
+    fail "Service user $service_user is not a member of group $service_group"
+fi
 
 timestamp="$(date -u +%Y%m%dT%H%M%SZ)"
 if [[ -z "$backup_dir" ]]; then
@@ -117,9 +120,23 @@ targets=(
     "$srv_root"
     "$srv_root/ai"
     "$srv_root/ai/models"
+    "$srv_root/ai/models/qwen4"
+    "$srv_root/ai/models/qwen4/strata"
+    "$srv_root/ai/models/qwen4/gguf"
+    "$srv_root/ai/models/vision"
+    "$srv_root/ai/models/audio"
+    "$srv_root/ai/models/image"
     "$srv_root/ai/inference"
+    "$srv_root/ai/inference/strata"
+    "$srv_root/ai/inference/llamacpp"
+    "$srv_root/ai/inference/hermes"
+    "$srv_root/ai/inference/cache"
+    "$srv_root/ai/secrets"
+    "$srv_root/ai/metrics"
     "$srv_root/projects"
     "$srv_root/containers"
+    "$srv_root/containers/llamacpp"
+    "$srv_root/containers/monitoring"
     "$srv_root/backups"
     "$srv_root/shared"
 )
@@ -139,11 +156,31 @@ for path in "${targets[@]}"; do
 done
 
 install -d -m 0755 -o root -g root "$srv_root"
-install -d -m 0750 -o root -g root "$srv_root/ai"
+install -d -m 2750 -o root -g "$service_group" "$srv_root/ai"
 install -d -m 2750 -o "$service_user" -g "$service_group" "$srv_root/ai/models"
+for path in \
+    "$srv_root/ai/models/qwen4" \
+    "$srv_root/ai/models/qwen4/strata" \
+    "$srv_root/ai/models/qwen4/gguf" \
+    "$srv_root/ai/models/vision" \
+    "$srv_root/ai/models/audio" \
+    "$srv_root/ai/models/image"; do
+    install -d -m 2750 -o "$service_user" -g "$service_group" "$path"
+done
 install -d -m 2750 -o "$service_user" -g "$service_group" "$srv_root/ai/inference"
+for path in \
+    "$srv_root/ai/inference/strata" \
+    "$srv_root/ai/inference/llamacpp" \
+    "$srv_root/ai/inference/hermes" \
+    "$srv_root/ai/inference/cache"; do
+    install -d -m 2750 -o "$service_user" -g "$service_group" "$path"
+done
+install -d -m 0700 -o "$service_user" -g "$service_group" "$srv_root/ai/secrets"
+install -d -m 2750 -o "$service_user" -g "$service_group" "$srv_root/ai/metrics"
 install -d -m 2770 -o "$service_user" -g "$service_group" "$srv_root/projects"
 install -d -m 2750 -o "$service_user" -g "$service_group" "$srv_root/containers"
+install -d -m 2750 -o "$service_user" -g "$service_group" "$srv_root/containers/llamacpp"
+install -d -m 2750 -o "$service_user" -g "$service_group" "$srv_root/containers/monitoring"
 install -d -m 0750 -o root -g root "$srv_root/backups"
 install -d -m 2770 -o "$service_user" -g "$service_group" "$srv_root/shared"
 

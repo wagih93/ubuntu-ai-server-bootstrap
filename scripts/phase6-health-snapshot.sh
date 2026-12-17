@@ -2,11 +2,18 @@
 set -Eeuo pipefail
 
 output_dir="./reports"
+base_url="http://127.0.0.1:8080"
+api_key_file=""
 
 usage() {
     cat <<'EOF'
 Usage:
-  ./scripts/phase6-health-snapshot.sh [--output-dir ./reports]
+  ./scripts/phase6-health-snapshot.sh [options]
+
+Options:
+  --base-url <url>       Private inference endpoint
+  --api-key-file <path>  Optional bearer-token file
+  --output-dir <path>    Report directory (default: ./reports)
 
 Description:
   Read-only Phase 6 monitoring snapshot for host, container, disk, and GPU state.
@@ -32,6 +39,16 @@ while [[ $# -gt 0 ]]; do
         output_dir="$2"
         shift 2
         ;;
+    --base-url)
+        [[ $# -ge 2 ]] || fail "Missing value for --base-url"
+        base_url="$2"
+        shift 2
+        ;;
+    --api-key-file)
+        [[ $# -ge 2 ]] || fail "Missing value for --api-key-file"
+        api_key_file="$2"
+        shift 2
+        ;;
     -h|--help)
         usage
         exit 0
@@ -42,7 +59,7 @@ while [[ $# -gt 0 ]]; do
     esac
 done
 
-for command_name in date df findmnt free mkdir systemctl tee uptime; do
+for command_name in chmod curl date df findmnt free mkdir mktemp rm systemctl tee tr uptime; do
     require_command "$command_name"
 done
 
@@ -86,7 +103,10 @@ fi
 
 printf '\n=== Docker workloads ===\n'
 if command -v docker >/dev/null 2>&1; then
-    docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+    if ! docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'; then
+        printf 'FAIL: unable to inspect Docker workloads\n'
+        failed=1
+    fi
 else
     printf 'docker command not found\n'
     failed=1
@@ -95,7 +115,9 @@ fi
 printf '\n=== GPU state ===\n'
 if command -v nvidia-smi >/dev/null 2>&1; then
     nvidia-smi
-    nvidia-smi --query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total --format=csv
+    nvidia-smi \
+        --query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw \
+        --format=csv
 else
     printf 'nvidia-smi command not found\n'
     failed=1
@@ -106,6 +128,38 @@ if command -v sensors >/dev/null 2>&1; then
     sensors
 else
     printf 'sensors command not found\n'
+fi
+
+printf '\n=== Inference runtime metrics ===\n'
+curl_args=(-fsS --connect-timeout 5 --max-time 15)
+auth_header_file=""
+if [[ -n "$api_key_file" ]]; then
+    [[ -f "$api_key_file" ]] || fail "API key file not found: $api_key_file"
+    key="$(tr -d '\r\n' <"$api_key_file")"
+    [[ -n "$key" ]] || fail "API key file is empty: $api_key_file"
+    auth_header_file="$(mktemp)"
+    chmod 600 "$auth_header_file"
+    printf 'Authorization: Bearer %s\n' "$key" >"$auth_header_file"
+    trap 'rm -f "$auth_header_file"' EXIT
+    curl_args+=(-H "@$auth_header_file")
+    unset key
+fi
+
+if inference_health="$(curl "${curl_args[@]}" "$base_url/health" 2>&1)"; then
+    printf 'health: %s\n' "$inference_health"
+else
+    printf '%s\n' "$inference_health"
+    printf 'FAIL: inference health endpoint is unavailable at %s\n' "$base_url"
+    failed=1
+fi
+
+if inference_metrics="$(curl "${curl_args[@]}" -H 'Accept: text/plain' "$base_url/metrics" 2>&1)"; then
+    printf '%s\n' "$inference_metrics" | grep -Ei \
+        'queue|running|prompt.*(token|throughput|speed)|generation|decode|ttft|latency|context|kv|cache|token.*second|power|temperature|memory' \
+        | head -n 100 || printf 'WARNING: metrics endpoint returned no expected fields\n'
+else
+    printf '%s\n' "$inference_metrics"
+    printf 'WARNING: inference metrics endpoint is unavailable at %s\n' "$base_url"
 fi
 
 if [[ "$failed" -ne 0 ]]; then

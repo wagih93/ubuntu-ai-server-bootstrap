@@ -18,7 +18,8 @@
    sudo ./scripts/phase7-apply-ufw-tailnet.sh \
      --confirm I_UNDERSTAND_PHASE7_HOST_CHANGES \
      --tailscale-interface tailscale0 \
-     --ssh-port 22
+     --ssh-port 22 \
+     --inference-port 8080
    ```
 
 2. After second-session verification, enable UFW:
@@ -28,6 +29,7 @@
      --confirm I_UNDERSTAND_PHASE7_HOST_CHANGES \
      --tailscale-interface tailscale0 \
      --ssh-port 22 \
+     --inference-port 8080 \
      --enable-ufw
    ```
 
@@ -56,6 +58,8 @@ ufw status verbose
 - Tailnet audit report exists at `./reports/phase7-tailnet-audit-*.txt`.
 - SSH is reachable from authorized tailnet device.
 - UFW rules reference `tailscale0` for SSH.
+- Port 8080 is allowed only on `tailscale0` (or one explicitly reviewed CIDR)
+  and denied elsewhere.
 - Sensitive files are absent from tracked Git files.
 
 ## Failure symptoms

@@ -1,69 +1,122 @@
-# Target Architecture
+# AI Host Architecture
 
-## Hardware
+## Goals
 
-- ASUS PRIME B840M-A WIFI
-- AMD Ryzen 5 7500F
-- NVIDIA GeForce RTX 5060 Ti 16GB
-- 32 GB DDR5
-- MSI M450 1 TB: Ubuntu Server
-- Crucial P3 4 TB: Windows 11 and Windows data
+- Serve multiple local text, vision, image, audio, and TTS workloads from one
+  Ubuntu host over OpenAI-compatible private endpoints.
+- Keep one large GPU-resident backend active at a time.
+- Support Hermes Agent and other trusted clients over Tailscale.
+- Keep model payloads, runtime state, metrics, secrets, and backups separate.
+- Provide live evidence of CPU, RAM, GPU, VRAM, temperature, power, queueing,
+  context use, latency, and tokens per second.
 
-## Storage design
+## Host layers
 
-### MSI M450
+```text
+Remote PC / device
+  Hermes Agent or OpenAI-compatible client
+              |
+      Tailscale + API key
+              v
+Ubuntu AI host
+  UFW -> one selected private model endpoint
+  |-- Strata + Qwen4 Compact (primary)
+  |-- llama.cpp + GGUF (fallback, stopped while Strata is active)
+  |-- optional image/TTS worker profiles (on demand)
+  |-- Strata/llama.cpp metrics endpoint
+  `-- Netdata + nvidia-smi / nvtop
+```
 
-| Mount point | Filesystem | Purpose |
-|---|---|---|
-| `/boot/efi` | FAT32 | Ubuntu EFI/GRUB on MSI only |
-| `/` | ext4 | Ubuntu OS and runtime |
-| `/srv` | ext4 | Projects, models, containers, backups, shared data |
+## Reference hardware
 
-Required `/srv` layout:
+- NVIDIA RTX 5060 Ti 16 GB
+- 32 GB system RAM
+- fast NVMe-backed `/srv`
+- Ubuntu 26.04 LTS
+- Secure Boot remains enabled
+
+The RTX 5060 Ti cannot normally hold a full Qwen4 FP8/BF16 model. The Qwen4
+profile therefore uses sparse expert placement and a disk-backed PLE table, or
+the llama.cpp Q4_K_M fallback.
+
+## Storage layout
 
 ```text
 /srv/
   ai/
     models/
+      qwen4/strata/
+      qwen4/gguf/
+      vision/
+      audio/
+      image/
     inference/
-  projects/
+      strata/
+      llamacpp/
+      hermes/
+      cache/
+    secrets/                 # mode 0700; never committed
+    metrics/
   containers/
+    llamacpp/
+    monitoring/
+  projects/
   backups/
   shared/
 ```
 
-### Crucial P3
+`/srv` must be the reviewed Ubuntu-owned filesystem, not a Windows/NTFS mount.
+Models are downloadable assets and are not backed up by default unless a
+retention decision says otherwise. Runtime configuration and small state are
+backed up; large model payloads can be re-fetched.
 
-Owned by Windows. Linux access, if later enabled, must:
+## Runtime contract
 
-- Identify volumes by model, serial, UUID, and filesystem label.
-- Prefer read-only mounts.
-- Never mount hibernated NTFS filesystems read-write.
-- Treat Windows Fast Startup as a mount hazard.
-- Never add a mount to `/etc/fstab` from assumptions.
+Every runtime must provide:
 
-## Service layers
+- OpenAI-compatible model discovery and generation.
+- Explicit health and readiness endpoint.
+- Model request/queue/KV/latency/token metrics when supported.
+- API key authentication.
+- Private loopback or Tailscale bind.
+- One documented way to stop, update, and roll back.
+- No Docker socket, privileged mode, or public model port.
 
-1. Ubuntu Server base and OpenSSH.
-2. NVIDIA proprietary driver with `nvidia-smi`.
-3. Docker Engine and Compose v2.
-4. NVIDIA Container Toolkit.
-5. One approved inference engine.
-6. Optional PostgreSQL, Redis, and monitoring.
-7. Tailscale for private remote access.
+Strata is the primary Qwen4 host. llama.cpp is the compatibility/fallback host.
+Hermes runs on the remote PC and is a client, not another resident server.
 
 ## Network model
 
-- SSH, Docker applications, and model APIs are not public.
-- UFW remains enabled.
-- Tailscale is the preferred remote-access path.
-- LAN access is allowed only for explicitly needed services.
-- Sensitive ports bind to loopback or trusted networks by default.
+- SSH and model access use Tailscale.
+- Model and dashboard bind to loopback by default; Tailscale/WireGuard forwarding
+  or a reviewed private bind is enabled only after a second-session check.
+- UFW permits only explicitly documented private paths.
+- No router forwards to SSH, Docker, model, database, or dashboard ports.
+- API keys live outside Git and are sent in `Authorization: Bearer ...`.
+- Strata/llama.cpp CORS or Host checks are not substitutes for authentication.
 
-## Startup dependencies
+## Monitoring
 
-- Windows must boot with MSI absent.
-- Ubuntu must boot with Crucial absent.
-- Each SSD must own its own EFI bootloader.
-- GRUB must not be installed to the Crucial EFI partition.
-- ASUS F8 is the normal OS selection mechanism.
+- **Strata monitor:** queue, slots, context, TPS, latency, experts, GPU, RAM,
+  and recent requests while testing.
+- **Netdata:** persistent browser dashboard for host, process, disk, network,
+  and NVIDIA sensors.
+- **nvtop:** on-demand GPU process/VRAM investigation.
+- **Optional Prometheus/Grafana:** historical inference, node_exporter, and DCGM
+  metrics. Bind privately and protect the scrape endpoints.
+
+A custom monitor is not required unless existing endpoints cannot provide a
+specific metric. See `docs/MONITORING.md`.
+
+## Startup and exclusivity
+
+1. Prove host, driver, Docker/NVIDIA runtime, `/srv`, and private access.
+2. Start exactly one inference backend.
+3. Verify the endpoint and GPU allocation.
+4. Start monitoring.
+5. Connect Hermes over Tailscale.
+6. Before changing model/runtime, stop the active backend and verify GPU memory
+   has been released.
+
+Image and TTS services are on-demand profiles. CPU TTS is preferred. A large
+diffusion/image model should not run concurrently with Qwen4 on this GPU.

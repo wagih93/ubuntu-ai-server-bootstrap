@@ -17,6 +17,10 @@ required_files=(
     "docs/PHASE_6_RUNBOOK.md"
     "docs/PHASE_7_RUNBOOK.md"
     "docs/COPILOT_PROMPTS.md"
+    "docs/QWEN4_SETUP.md"
+    "docs/HERMES_CLIENT.md"
+    "docs/MONITORING.md"
+    "docs/PUBLIC_REPOSITORY_CHECKLIST.md"
     "scripts/collect-host-inventory.sh"
     "scripts/verify-phase0-install.sh"
     "scripts/phase1-package-update.sh"
@@ -26,12 +30,12 @@ required_files=(
     "scripts/phase3-docker-probe.sh"
     "scripts/phase4-apply-srv-layout.sh"
     "scripts/phase4-storage-audit.sh"
-    "scripts/phase5-ollama-health-check.sh"
+    "scripts/inference-health-check.sh"
     "scripts/phase6-health-snapshot.sh"
     "scripts/phase6-restore-test.sh"
     "scripts/phase7-apply-ufw-tailnet.sh"
     "scripts/phase7-tailnet-audit.sh"
-    "compose/phase5-ollama.compose.yml"
+    "compose/llamacpp.compose.yml"
     "templates/phase1/ssh/60-ai-server-hardening.conf"
     "templates/phase1/ufw/phase1-ufw-policy.txt"
     "templates/phase3/docker/daemon.json"
@@ -49,8 +53,12 @@ for relative_path in "${required_files[@]}"; do
     fi
 done
 
-if git -C "$root" status --short --ignored | grep -E '^[?!][?!]? .*\.env($| )' >/dev/null; then
-    printf 'ERROR: a populated .env file appears in repository status\n' >&2
+env_file="$(
+    find "$root" -path "$root/.git" -prune -o \
+        -name '.env*' ! -name '.env.example' -print -quit
+)"
+if [[ -n "$env_file" ]]; then
+    printf 'ERROR: populated environment file found: %s\n' "$env_file" >&2
     failed=1
 fi
 

@@ -4,10 +4,12 @@
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
 sudo ufw allow in on tailscale0 to any port 22 proto tcp comment 'tailscale-ssh'
-sudo ufw deny 11434/tcp comment 'block-public-inference'
+sudo ufw allow in on tailscale0 to any port 8080 proto tcp comment 'tailscale-inference'
+sudo ufw deny 8080/tcp comment 'block-public-inference'
 
 # Optional trusted LAN SSH path (only if explicitly required):
 # sudo ufw allow from <trusted-lan-cidr> to any port 22 proto tcp comment 'trusted-lan-ssh'
+# sudo ufw allow from <trusted-lan-cidr> to any port 8080 proto tcp comment 'trusted-lan-inference'
 
 # Enable only after second-session verification:
 # sudo ufw --force enable

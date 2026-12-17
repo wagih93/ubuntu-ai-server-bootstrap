@@ -47,6 +47,10 @@ findmnt /srv
   `/var/backups/ubuntu-ai-server-bootstrap/phase4-srv-*/rollback-phase4-srv-layout.sh`.
 - Audit report exists at `./reports/phase4-storage-audit-*.txt`.
 - Audit prints `PASS: Phase 4 storage audit passed.`
+- Runtime/model/secret/metrics directories exist under `/srv/ai`.
+- `/srv/ai/secrets` has mode `0700`.
+- Strata and llama.cpp state directories are separate.
+- Model, state, project, container, and backup paths do not overlap.
 
 ## Failure symptoms
 

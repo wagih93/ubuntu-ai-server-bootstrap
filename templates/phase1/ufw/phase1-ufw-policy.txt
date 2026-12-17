@@ -3,7 +3,9 @@
 
 sudo ufw default deny incoming
 sudo ufw default allow outgoing
-sudo ufw allow OpenSSH
+# Temporarily allow SSH only from the confirmed management subnet during Phase 1.
+# Replace <trusted-management-cidr>; do not use a global OpenSSH allow.
+sudo ufw allow from <trusted-management-cidr> to any port 22 proto tcp comment 'phase1-management-ssh'
 
 # Optional: restrict SSH to trusted LAN only after validation.
 # sudo ufw delete allow OpenSSH

@@ -2,83 +2,73 @@
 
 ## Prerequisites
 
-- Phase 5 acceptance checks have already passed.
-- `templates/phase6/backup-manifest.yaml` has been reviewed and adapted.
-- You reviewed:
-  - `scripts/phase6-health-snapshot.sh`
-  - `scripts/phase6-restore-test.sh`
+- Phase 5 inference acceptance passes.
+- `templates/phase6/backup-manifest.yaml` is reviewed for the selected runtime.
+- `docs/MONITORING.md` is reviewed.
 - A backup archive exists for restore testing.
 
-## Apply sequence
+## Live monitoring
 
-1. Capture host/container/GPU monitoring snapshot:
+Use Strata's monitor for application-level request/KV/TPS telemetry. For a
+browser dashboard, install and bind Netdata privately. Use `nvtop` for per-process
+GPU troubleshooting. No custom dashboard is needed for the first deployment.
 
-   ```bash
-   ./scripts/phase6-health-snapshot.sh --output-dir ./reports
-   ```
-
-2. Execute isolated restore test:
-
-   ```bash
-   sudo ./scripts/phase6-restore-test.sh \
-     --confirm I_UNDERSTAND_PHASE6_HOST_CHANGES \
-     --backup-archive /srv/backups/<backup-file>.tar.zst \
-     --expected-path "<expected-restored-path>"
-   ```
-
-3. Review restore output in `/srv/backups/restore-test-*`.
-
-## Exact acceptance checks
+Capture a model-aware snapshot:
 
 ```bash
-./scripts/phase6-health-snapshot.sh --output-dir ./reports
-sudo ./scripts/phase6-restore-test.sh \
-  --confirm I_UNDERSTAND_PHASE6_HOST_CHANGES \
-  --backup-archive /srv/backups/<backup-file>.tar.zst
+./scripts/phase6-health-snapshot.sh \
+  --base-url http://127.0.0.1:8080 \
+  --api-key-file /srv/ai/secrets/inference_api_key \
+  --output-dir ./reports
 ```
 
-## Verification output
+Install optional Prometheus/Grafana history only after private networking and
+authentication are approved. Scrape Strata or llama.cpp metrics locally and
+add node_exporter/DCGM Exporter.
 
-- Monitoring report exists at `./reports/phase6-health-snapshot-*.txt`.
-- Restore test log exists at
-  `/srv/backups/restore-test-*/phase6-restore-test.log`.
-- One backup is restored into an isolated location.
-- Alert thresholds and log-retention limits are defined in
-  `templates/phase6/backup-manifest.yaml`.
+## Restore test
+
+```bash
+sudo ./scripts/phase6-restore-test.sh \
+  --confirm I_UNDERSTAND_PHASE6_HOST_CHANGES \
+  --backup-archive /srv/backups/<backup-file>.tar.zst \
+  --expected-path "<expected-restored-path>"
+```
+
+## Acceptance
+
+- Model and host dashboards both respond over a private path.
+- CPU, RAM, GPU/VRAM, temperature, power, queue, context, TTFT, latency, and
+  prompt/decode TPS are visible or explicitly marked unavailable.
+- One repeatable benchmark records the runtime, model, quantization, context,
+  concurrency, MTP state, prompt/output lengths, and median TPS.
+- Restore remains isolated under `/srv/backups`.
+- Alert thresholds and log retention are configured.
+- Monitoring endpoints do not expose secrets or become public.
 
 ## Failure symptoms
 
-- Health snapshot exits non-zero with `FAIL:`.
-- Restore test exits non-zero with `ERROR:` or `FAIL:`.
-- Restore target is outside `/srv/backups`.
-- Expected restored files are missing.
+- Runtime is healthy but model throughput metrics are absent without a
+  documented fallback.
+- Dashboard or scrape endpoint is public or unauthenticated outside loopback.
+- Docker/GPU health fails.
+- Restore target escapes `/srv/backups`.
+- Backup includes model payloads unexpectedly.
 
-## UPS shutdown procedure (documented baseline)
+## UPS baseline
 
-1. Ensure UPS agent service status is known (`systemctl status` for the chosen UPS service).
-2. Verify shutdown thresholds are documented and reviewed.
-3. Confirm clean service-stop order:
-   - Inference services
-   - Docker containers
-   - Host shutdown
-4. Perform one controlled simulation in a maintenance window.
-5. Record observed timings and recovery behavior in local operations notes.
+Stop inference, wait for GPU memory release, stop optional containers, and
+then shut down. Test one controlled power-failure recovery procedure and record
+startup order, timings, and model-health result.
 
-## Rollback procedure
+## Rollback
 
-- Keep current SSH session open while reverting.
-- Remove restore-test directory if cleanup is required:
+- Stop the dashboard/monitoring process without stopping the model unless it is
+  the source of failure.
+- Remove only the specifically reviewed restore-test directory.
+- Re-run the health snapshot.
 
-  ```bash
-  sudo rm -rf /srv/backups/restore-test-<timestamp>
-  ```
+## Stop point
 
-- Re-run `./scripts/phase6-health-snapshot.sh --output-dir ./reports`.
-
-## Documented stop point
-
-Stop Phase 6 immediately if:
-
-- Restore test cannot stay isolated under `/srv/backups`.
-- Backup archive integrity is uncertain.
-- Monitoring output shows unresolved SSH/Docker/GPU failures.
+Stop on public monitoring exposure, uncertain backup integrity, or an
+unbounded restore path. Keep the active SSH session until rollback is verified.

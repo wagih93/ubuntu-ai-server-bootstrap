@@ -1,104 +1,111 @@
-# Phase 5 Runbook — First Local Inference Service (Ollama)
+# Phase 5 Runbook — Selectable Inference Runtime
 
-## Selected engine
+## Selected model and runtime
 
-- **Ollama** (smallest operational path for local GPU-backed inference)
+First target: Qwen4-35B-A3B.
+
+- Primary: Strata Qwen4 Compact, installed natively.
+- Fallback: llama.cpp Q4_K_M GGUF through `compose/llamacpp.compose.yml`.
+- One large runtime at a time.
 
 ## Prerequisites
 
-- Phase 4 acceptance checks have already passed.
-- Docker/NVIDIA runtime validation from Phase 3 passes.
-- `/srv/ai/models` and `/srv/containers` exist with reviewed permissions.
-- You reviewed:
-  - `compose/phase5-ollama.compose.yml`
-  - `scripts/phase5-ollama-health-check.sh`
+- Phase 4 storage audit passes.
+- Phase 3 Docker/GPU acceptance passes.
+- `/srv/ai/secrets/inference_api_key` exists with reviewed ownership and mode.
+- A model/config is already downloaded by an approved manual step.
+- `docs/QWEN4_SETUP.md`, `docs/HERMES_CLIENT.md`, and `docs/MONITORING.md`
+  are reviewed.
 
-## Apply sequence
-
-1. Validate compose configuration:
-
-   ```bash
-   docker compose -f compose/phase5-ollama.compose.yml config
-   ```
-
-2. Start the service:
-
-   ```bash
-   docker compose -f compose/phase5-ollama.compose.yml up -d
-   ```
-
-3. Pull one representative model:
-
-   ```bash
-   curl -fsS http://127.0.0.1:11434/api/pull \
-     -H 'Content-Type: application/json' \
-     -d '{"name":"tinyllama:1.1b"}'
-   ```
-
-4. Run acceptance checks:
-
-   ```bash
-   ./scripts/phase5-ollama-health-check.sh \
-     --check-model \
-     --model tinyllama:1.1b \
-     --check-restart \
-     --output-dir ./reports
-   ```
-
-## Exact acceptance checks
+## Strata dry-run
 
 ```bash
-docker exec ollama sh -c 'test -c /dev/nvidia0 || test -c /dev/nvidiactl'
-curl -fsS http://127.0.0.1:11434/api/tags
-curl -fsS http://127.0.0.1:11434/api/generate \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"tinyllama:1.1b","prompt":"Return OK in one short line.","stream":false}'
-docker restart ollama
-curl -fsS http://127.0.0.1:11434/api/tags
+strata launch \
+  --family qwen4-35b-a3b \
+  --model Compact \
+  --context 64k \
+  --parallel 1 \
+  --vision off \
+  --access local \
+  --new-key \
+  --port 8080 \
+  --plan
 ```
 
-## Verification output
+Review model paths, PLE location, RAM/VRAM estimates, access mode, and key
+handling. Then launch manually without `--plan`.
 
-- Compose uses pinned image `ollama/ollama:0.6.4`.
-- Port binding is loopback-only (`127.0.0.1:11434`).
-- Health check report exists at `./reports/phase5-ollama-health-check-*.txt`.
-- Representative prompt returns a response payload.
-- Model remains available after restart.
+## llama.cpp validation
 
-## Failure symptoms
-
-- Health-check script exits non-zero with `FAIL:`.
-- GPU device nodes are not visible in container.
-- Health endpoint fails.
-- Prompt test fails.
-- Service binds to `0.0.0.0` or `::` on inference port.
-
-## Upgrade commands
+`LLAMACPP_IMAGE` must be a reviewed pinned image or digest. Do not substitute
+`latest`.
 
 ```bash
-docker compose -f compose/phase5-ollama.compose.yml pull
-docker compose -f compose/phase5-ollama.compose.yml up -d
-./scripts/phase5-ollama-health-check.sh \
-  --check-model \
-  --model tinyllama:1.1b \
+docker compose --env-file .env \
+  -f compose/llamacpp.compose.yml config
+docker compose --env-file .env \
+  -f compose/llamacpp.compose.yml up -d
+```
+
+## Acceptance
+
+```bash
+./scripts/inference-health-check.sh \
+  --runtime auto \
+  --base-url http://127.0.0.1:8080 \
+  --api-key-file /srv/ai/secrets/inference_api_key \
+  --model qwen4-35b-a3b \
+  --test-prompt \
   --output-dir ./reports
 ```
 
-## Rollback commands
+```bash
+ss -ltnp | grep ':8080'
+nvidia-smi
+nvtop
+```
 
-1. Edit `compose/phase5-ollama.compose.yml` back to the previous image tag.
-2. Redeploy:
+Verification:
+
+- `/health` succeeds.
+- `/v1/models` returns the expected model.
+- A short completion succeeds.
+- `/metrics` reports or is explicitly documented as unavailable.
+- Port is loopback/private only.
+- The GPU sees the model process and model memory is bounded.
+- One model survives the reviewed restart path.
+- Hermes connects through the private network, not the public Internet.
+
+## Failure symptoms
+
+- Health, model discovery, or generation fails.
+- Port is bound to `0.0.0.0`, `::`, or an unapproved interface.
+- Request succeeds without the expected API key.
+- VRAM spills into an unstable loop or swap storm.
+- Both Strata and llama.cpp are resident at the same time.
+- Model, key, report, or runtime secret appears in Git.
+
+## Upgrade
+
+1. Record the current runtime version, model checksum, and measured baseline.
+2. Stop the current runtime:
 
    ```bash
-   docker compose -f compose/phase5-ollama.compose.yml up -d
-   ./scripts/phase5-ollama-health-check.sh --output-dir ./reports
+   docker compose --env-file .env \
+     -f compose/llamacpp.compose.yml down
    ```
 
-## Documented stop point
+   For Strata, use its reviewed native stop command.
+3. Change one image tag/digest, engine version, or model at a time.
+4. Repeat compose/launcher planning and all acceptance checks.
 
-Stop Phase 5 immediately if:
+## Rollback
 
-- The service binds publicly on inference port.
-- GPU is not visible inside the container.
-- Prompt generation fails after model pull.
-- Persistent model state is lost after restart.
+Restore the previous pinned image, model path, or runtime version and restart.
+Do not remove model state until the previous service passes health checks.
+
+## Stop point
+
+Stop immediately on public exposure, unknown key behavior, GPU driver failure,
+unbounded memory growth, or loss of the recovery SSH session. Remove the
+runtime's private port allowance before troubleshooting remotely.
