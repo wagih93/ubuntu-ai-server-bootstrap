@@ -2,12 +2,14 @@
 
 Generated from read-only checks at: `2026-12-14T23:47:37Z`
 
+Last updated: `2026-12-17T08:35:57Z`
+
 Check summary:
 
 - ✅ `validate-structure`
 - ✅ `collect-host-inventory`
 - ✅ `phase1-health-check`
-- ❌ `phase2-gpu-probe`
+- ✅ `phase2-gpu-probe`
 - ❌ `phase3-docker-probe`
 - ❌ `phase4-storage-audit`
 - ❌ `phase5-ollama-health-check`
@@ -21,16 +23,16 @@ Logs are in:
 
 ---
 
-## 1) Fix Phase 2 (GPU driver stack)
+## 1) Phase 2 (GPU driver stack) — completed
 
-Observed issues:
+Previously observed issues:
 
 - `nvidia-smi` missing
 - `dkms` missing
 - NVIDIA module signer empty while Secure Boot is enabled
 - `aplay` missing (warning in `ubuntu-drivers`)
 
-Manual actions:
+Applied actions:
 
 ```bash
 sudo apt-get update
@@ -39,7 +41,7 @@ sudo apt-get install nvidia-driver-620-open
 sudo reboot
 ```
 
-After reboot:
+Verification passed after reboot:
 
 ```bash
 nvidia-smi
@@ -48,7 +50,15 @@ modinfo -F signer nvidia
 ./scripts/phase2-gpu-probe.sh --output-dir ./reports
 ```
 
-If MOK enrollment is requested, complete `docs/PHASE_2_RUNBOOK.md` MOK steps.
+Verified state:
+
+- `nvidia-smi`: NVIDIA driver `620.73.04`, CUDA UMD `13.5`
+- `dkms`: `nvidia/620.73.04` installed for kernel `7.0.0-48-generic`
+- Secure Boot: enabled
+- NVIDIA module signer: `wajih-llm Secure Boot Module Signature key`
+- Phase 2 probe: passed
+
+No further Phase 2 action is required unless the kernel or driver changes.
 
 ---
 
