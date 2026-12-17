@@ -4,8 +4,8 @@ Reusable, safety-gated tooling for turning an Ubuntu Server into a private local
 AI host. The server can provide OpenAI-compatible text, vision, and future
 image/TTS workloads to trusted clients over Tailscale.
 
-The first profile is **Qwen4-35B-A3B**, accessed from **Hermes Agent** on a
-second computer. The primary runtime is Strata's Qwen4 Compact pack; a
+The first profile is **Qwen4-35B-A3B Unbound v1.4**, accessed from **Hermes
+Agent** on a second computer. The primary runtime is its Strata Compact pack; a
 llama.cpp GGUF profile is retained as a portable fallback. Run one large
 inference backend at a time on this single-GPU host.
 
@@ -55,13 +55,14 @@ expose a port automatically.
 
 ## First Qwen4 profile
 
-Use **Strata Compact** first on 16 GB VRAM:
+Use **Unbound v1.4 Strata Compact** on 16 GB VRAM:
 
-- Qwen4-35B-A3B
+- `nokeepai/Qwen4-35B-A3B-Unbound`
 - 64K context
 - one parallel request
 - vision disabled or CPU vision
 - PLE Q4
+- MTP/vision off
 - API key required
 - Tailscale-only client access
 

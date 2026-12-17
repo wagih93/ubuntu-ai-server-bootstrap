@@ -238,7 +238,7 @@ Prerequisites:
 
 Select one engine at a time:
 
-1. Strata for the primary Qwen4-35B-A3B Compact profile.
+1. Strata for the primary `nokeepai/Qwen4-35B-A3B-Unbound` v1.4 Compact profile.
 2. llama.cpp for a portable Q4_K_M GGUF fallback.
 3. A future text/vision/image/TTS profile, with a separate VRAM and licensing
    review.
@@ -256,13 +256,13 @@ Deliverables:
 Acceptance:
 
 ```bash
-strata launch --family qwen4-35b-a3b --model Compact --context 64k \
-  --parallel 1 --vision off --access local --new-key --port 8080 --plan
+STRATA_API_KEY="$(tr -d '\r\n' </srv/ai/secrets/inference_api_key)" \
+  strata launch --preset unbound-ai-host-64k --plan
 docker compose --env-file .env -f compose/llamacpp.compose.yml config
 ./scripts/inference-health-check.sh \
   --runtime auto \
   --api-key-file /srv/ai/secrets/inference_api_key \
-  --model qwen4-35b-a3b \
+  --model qwen4-35b-a3b-custom-unbound-v1-4-compact \
   --test-prompt \
   --output-dir ./reports
 ```

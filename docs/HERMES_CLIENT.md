@@ -14,11 +14,11 @@ providers:
     api: http://AI-HOST-TAILNET:8080/v1
     key_env: AI_HOST_API_KEY
     transport: chat_completions
-    default_model: qwen4-35b-a3b
+    default_model: qwen4-35b-a3b-custom-unbound-v1-4-compact
     context_length: 65536
 
 model:
-  default: qwen4-35b-a3b
+  default: qwen4-35b-a3b-custom-unbound-v1-4-compact
   provider: ai-host
 
 compression:
@@ -61,7 +61,7 @@ curl -fsS -H "@$header_file" \
 curl -fsS -H "@$header_file" \
   -H 'Content-Type: application/json' \
   "$HERMES_BASE_URL/chat/completions" \
-  -d '{"model":"qwen4-35b-a3b","messages":[{"role":"user","content":"Reply OK"}],"max_tokens":8}'
+  -d '{"model":"qwen4-35b-a3b-custom-unbound-v1-4-compact","messages":[{"role":"user","content":"Reply OK"}],"max_tokens":8}'
 
 rm -f "$header_file"
 ```

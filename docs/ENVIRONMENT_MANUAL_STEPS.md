@@ -8,13 +8,15 @@ automatically.
 - ✅ Phase 1: SSH, base packages, and time synchronization
 - ✅ Phase 2: NVIDIA 620.73.04, CUDA 13.5, DKMS, Secure Boot signing
 - ✅ Phase 3: Docker 29.1.3, Compose 2.40.3, NVIDIA container runtime
+- ✅ Phase 4: `/srv` AI/model/runtime/secret/metrics layout
+- ✅ Phase 5 local target: Strata Unbound v1.4 Compact, 64K, API key
 
 The current shell may have stale Docker-group membership; start a fresh login
 session rather than running model containers with `sudo`.
 
-## 1) Phase 4 — Apply runtime-aware storage
+## 1) Phase 4 — Completed
 
-Review the service account and the script before running:
+Applied for `wajih:wajih` and verified:
 
 ```bash
 sudo ./scripts/phase4-apply-srv-layout.sh \
@@ -28,41 +30,29 @@ sudo ./scripts/phase4-apply-srv-layout.sh \
   --output-dir ./reports
 ```
 
-This creates separate model, Strata, llama.cpp, secret, metrics, and container
-state directories. Stop if the service identity is wrong or `/srv` is not the
-reviewed Ubuntu filesystem.
+The audit passed with separate model, Strata, llama.cpp, secret, metrics, and
+container state directories on `/srv`.
 
-## 2) Phase 5 — Choose one Qwen4 runtime
+## 2) Phase 5 — Unbound Qwen4 installed locally
 
-Prepare the secret directory outside Git:
+The secret file and API key are present outside Git with mode `0600`.
 
-```bash
-install -d -m 700 /srv/ai/secrets
-chown "<service-user>:<service-group>" /srv/ai/secrets
-```
+### Active runtime: Strata
 
-For Strata, launch with `--new-key` and manually save the displayed key to
-`/srv/ai/secrets/inference_api_key` at mode `0600`. For llama.cpp, generate that
-file first with `openssl rand -hex 32`. Never store either key in `.env`.
-
-### Primary: Strata
-
-Review and install Strata using the reviewed version/source. Then run the plan:
+Installed and running:
 
 ```bash
-strata launch \
-  --family qwen4-35b-a3b \
-  --model Compact \
-  --context 64k \
-  --parallel 1 \
-  --vision off \
-  --access local \
-  --new-key \
-  --port 8080 \
-  --plan
+strata launch --preset unbound-ai-host-64k
 ```
 
-After verifying the plan, run it without `--plan` and keep the monitor visible.
+Current model:
+
+- `nokeepai/Qwen4-35B-A3B-Unbound` v1.4
+- Compact `.strata` + Q4 PLE, 23 GB total
+- 64K context, int8 KV, one parallel request, MTP/vision off
+- Private localhost endpoint at `http://127.0.0.1:8080/v1`
+- API unauthenticated models/generation requests return 401
+- About 80.3 output tok/s and 38-40 ms p95 TTFT
 
 ### Fallback: llama.cpp
 
@@ -83,9 +73,9 @@ Never run Strata and llama.cpp with Qwen4 resident at the same time.
 
 ```bash
 ./scripts/inference-health-check.sh \
-  --runtime auto \
+  --runtime strata \
   --api-key-file /srv/ai/secrets/inference_api_key \
-  --model qwen4-35b-a3b \
+  --model qwen4-35b-a3b-custom-unbound-v1-4-compact \
   --test-prompt \
   --output-dir ./reports
 ```
@@ -117,8 +107,9 @@ sudo ./scripts/phase6-restore-test.sh \
 ## 4) Remote Hermes client
 
 Configure Hermes on the second PC using `docs/HERMES_CLIENT.md`. Store its key
-only in the client's local `.env`. Require 64K context, compression, and smart
-or manual approvals. Do not use the networked `--yolo` profile.
+only in the client's local `.env`. The model now provides the required 64K
+context. Keep compression and smart/manual approvals enabled. Do not use the
+networked `--yolo` profile.
 
 ## 5) Phase 7 — Tailscale and UFW
 

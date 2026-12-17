@@ -1,130 +1,114 @@
-# Qwen4 on the 16 GB Reference Host
+# Qwen4 Unbound on the 16 GB Reference Host
 
-## Model target
+## Selected model
 
-`Qwen/Qwen4-35B-A3B` is a sparse MoE with a large PLE n-gram table. The name is
-not a guarantee that a 35B checkpoint fits in 16 GB. FP16/BF16 and ordinary FP8
-serving exceed the GPU capacity of the reference host.
+The primary model is:
 
-## Recommended profile
+- Model: `nokeepai/Qwen4-35B-A3B-Unbound`
+- Revision: `v1.4`
+- Runtime pack: `Qwen4-35B-A3B-Unbound-Compact.strata`
+- PLE: `Qwen4-35B-A3B-PLE-Q4.gguf`
+- Served model ID: `qwen4-35b-a3b-custom-unbound-v1-4-compact`
+- License reported by the publisher: Apache-2.0
 
-Use Strata first because its current Qwen4 profile separates the model pack and
-PLE table and tiers experts between VRAM, RAM, and SSD:
+This is a refusal-reduced fine-tune, not a prompt preset. It still inherits
+the reasoning, factual, and quantization limitations of the 35B-A3B base and
+Compact pack. Use tool and shell approvals independently of model behavior.
 
-- Reviewed Strata release: `v0.2.33`
-- Build: Compact
-- Context: 64K
+## Installed layout
+
+```text
+/srv/ai/models/qwen4/strata/unbound-v1.4/
+  Qwen4-35B-A3B-Unbound-Compact.strata
+  Qwen4-35B-A3B-PLE-Q4.gguf
+  tokenizer/
+    tokenizer.json
+    tokenizer_config.json
+    chat_template.jinja
+    generation_config.json
+  main/compact/                 # Strata-prepared runtime data
+
+/srv/ai/secrets/inference_api_key
+/srv/ai/metrics/
+```
+
+The pinned model set is about 23 GB and is never committed.
+
+## Installed runtime
+
+- Strata Terminal: `0.2.33`
+- Preset: `unbound-ai-host-64k`
+- Context: 65536
+- KV: int8
 - Parallel requests: 1
-- PLE: Q4
-- Vision: off or CPU
+- Vision: off
+- MTP: off
+- Effort: off
+- Access: local until Phase 7
 - API key: required
-- Access: local for first test, then trusted tailnet/LAN only
-- Runtime monitor: Strata monitor
+- Port: 8080
 
-The native Terminal installer is the preferred deployment path. Download and
-review its installer before execution:
+Start or restart it with:
 
 ```bash
-curl -fsSL --connect-timeout 15 --max-time 120 \
-  https://github.com/Niko1221/Strata/releases/latest/download/install.sh \
-  -o install.sh
-# Review install.sh, pin/verify the release, then execute it manually.
-```
-
-Start with the launcher plan and review every path, key, access mode, and
-memory estimate:
-
-```bash
+STRATA_API_KEY="$(tr -d '\r\n' </srv/ai/secrets/inference_api_key)" \
 strata launch \
-  --family qwen4-35b-a3b \
-  --model Compact \
-  --context 64k \
-  --parallel 1 \
-  --vision off \
-  --access local \
-  --new-key \
-  --port 8080 \
-  --plan
+  --preset unbound-ai-host-64k \
+  --data-dir /srv/ai/inference/strata \
+  --restart \
+  --yes \
+  --no-tui
 ```
 
-Only after reviewing the plan:
+For a live terminal view:
 
 ```bash
-strata launch \
-  --family qwen4-35b-a3b \
-  --model Compact \
-  --context 64k \
-  --parallel 1 \
-  --vision off \
-  --access local \
-  --new-key \
-  --port 8080 \
+STRATA_API_KEY="$(tr -d '\r\n' </srv/ai/secrets/inference_api_key)" \
+strata monitor \
+  --url http://127.0.0.1:8080 \
+  --credential-env STRATA_API_KEY
 ```
 
-Keep that non-`--no-tui` session open during the first tests so Strata's model
-and performance monitor remains on screen. Once operation is proven, a reviewed
-background launch may add `--no-tui`.
-
-Store the key displayed by the actual Strata launch in
-`/srv/ai/secrets/inference_api_key` with mode `0600`; do not copy it into
-launch commands, `.env`, reports, or Git.
-
-Benchmark MTP on and off. Disable MTP if model startup or VRAM stability is worse.
-Do not enable a second large runtime simultaneously.
-
-## llama.cpp fallback
-
-Use a current CUDA llama.cpp image with a reviewed pinned tag/digest and the
-official Q4_K_M GGUF. The Compose profile intentionally requires
-`LLAMACPP_IMAGE` and `LLAMACPP_MODEL_FILE` to be set:
+Stop it with:
 
 ```bash
-docker compose --env-file .env \
-  -f compose/llamacpp.compose.yml config
-
-docker compose --env-file .env \
-  -f compose/llamacpp.compose.yml up -d
+strata launch --stop --preset unbound-ai-host-64k
 ```
 
-Start with 64K context, one parallel slot, and all compute layers on GPU.
-The `/srv/ai/models/qwen4/gguf` model payload is local and never committed.
-
-## Enable the remote tailnet path
-
-After Phase 7's UFW and second-session checks pass:
-
-- Strata: stop the local profile, then relaunch the same preset with
-  `--access lan`; UFW permits port 8080 only on `tailscale0`.
-- llama.cpp: set `INFERENCE_BIND_ADDRESS` to the reviewed Tailscale IP returned
-  by `tailscale ip -4`, never `0.0.0.0`.
-- Verify the endpoint from the Hermes PC and confirm the same port is unreachable
-  from an untrusted network.
-
-## Acceptance
+## Health and performance acceptance
 
 ```bash
 ./scripts/inference-health-check.sh \
   --runtime strata \
+  --base-url http://127.0.0.1:8080 \
   --api-key-file /srv/ai/secrets/inference_api_key \
-  --model qwen4-35b-a3b \
+  --model qwen4-35b-a3b-custom-unbound-v1-4-compact \
   --test-prompt \
   --output-dir ./reports
 ```
 
-Also verify:
+Current verified baseline:
 
-- GPU and host process allocation with `nvidia-smi` and `nvtop`.
-- `/metrics` shows queue, context, TTFT, latency, and generation throughput.
-- A second client can use the endpoint only through the private network.
-- The model survives the intended restart workflow.
-- `ss -ltnp` shows no public model bind.
+- API unauthenticated models/generation requests: 401
+- VRAM: about 11.6 GB of 16 GB used while loaded at 64K
+- RAM available: about 19 GB
+- Serving benchmark at 64K: about 80.3 output tok/s
+- p95 TTFT: about 38 ms
+- p95 request latency on serving-smoke requests: about 0.40 s
+- Real 195-token coding response: HTTP 200 in 2.58 s
+- GPU peak observed during generation: 100%, 42 C, about 108 W
 
-## Known limits
+Rebenchmark after runtime, driver, context, MTP, or quantization changes.
 
-- The 1M-token advertised context is not a 16 GB serving target.
-- Hermes needs a large context because its tool/system schema is substantial.
-- A 64K context is the first practical target; lower it only if memory pressure
-  is observed and then reassess Hermes compatibility.
-- Compact is a quality/speed tradeoff. Compare its outputs against Q4_K_M before
-  choosing it for critical coding work.
-- Measure TPS on this machine; published results from other GPUs are not an SLA.
+## Remote access
+
+After Phase 7 is approved, restart with Strata `--access tailscale` or the
+reviewed Tailscale-specific address mode. Keep the key, one-slot limit, and UFW
+tailnet-only allow. Never expose port 8080 to the Internet.
+
+## llama.cpp fallback
+
+If Strata becomes unsuitable, use the separate
+`nokeepai/Qwen4-35B-A3B-Unbound-GGUF` v1.4 repository with an IQ2_M or better
+build. Do not feed the `.strata` file to llama.cpp. Keep both runtimes mutually
+exclusive.

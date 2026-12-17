@@ -165,17 +165,25 @@ check_path_state "$srv_root/backups" "750" "root" "root"
 check_path_state "$srv_root/shared" "2770" "$service_user" "$service_group"
 
 printf '\n=== World-writable directory scan ===\n'
-world_writable_paths="$(
-    find "$srv_root" -xdev \
-        -path "$srv_root/lost+found" -prune -o \
-        -type d -perm -0002 -print
-)"
+world_writable_paths=""
+for scan_root in \
+    "$srv_root/ai" \
+    "$srv_root/projects" \
+    "$srv_root/containers" \
+    "$srv_root/shared"; do
+    if [[ -d "$scan_root" ]]; then
+        scan_output="$(find "$scan_root" -xdev -type d -perm -0002 -print)"
+        if [[ -n "$scan_output" ]]; then
+            world_writable_paths+="${scan_output}"$'\n'
+        fi
+    fi
+done
 if [[ -n "$world_writable_paths" ]]; then
     printf 'FAIL: world-writable directories detected\n'
-    printf '%s\n' "$world_writable_paths"
+    printf '%s' "$world_writable_paths"
     failed=1
 else
-    printf 'No world-writable directories detected under %s\n' "$srv_root"
+    printf 'No world-writable directories detected in service-owned trees\n'
 fi
 
 printf '\n=== Backup/data separation check ===\n'

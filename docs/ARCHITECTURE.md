@@ -20,7 +20,7 @@ Remote PC / device
               v
 Ubuntu AI host
   UFW -> one selected private model endpoint
-  |-- Strata + Qwen4 Compact (primary)
+  |-- Strata + Qwen4 Unbound v1.4 Compact (primary)
   |-- llama.cpp + GGUF (fallback, stopped while Strata is active)
   |-- optional image/TTS worker profiles (on demand)
   |-- Strata/llama.cpp metrics endpoint

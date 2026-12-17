@@ -2,9 +2,9 @@
 
 ## Selected model and runtime
 
-First target: Qwen4-35B-A3B.
+First target: `nokeepai/Qwen4-35B-A3B-Unbound` v1.4.
 
-- Primary: Strata Qwen4 Compact, installed natively.
+- Primary: Strata Unbound Compact + Q4 PLE, installed natively.
 - Fallback: llama.cpp Q4_K_M GGUF through `compose/llamacpp.compose.yml`.
 - One large runtime at a time.
 
@@ -13,27 +13,23 @@ First target: Qwen4-35B-A3B.
 - Phase 4 storage audit passes.
 - Phase 3 Docker/GPU acceptance passes.
 - `/srv/ai/secrets/inference_api_key` exists with reviewed ownership and mode.
-- A model/config is already downloaded by an approved manual step.
+- The pinned Unbound model pack and tokenizer are already verified.
 - `docs/QWEN4_SETUP.md`, `docs/HERMES_CLIENT.md`, and `docs/MONITORING.md`
   are reviewed.
 
 ## Strata dry-run
 
 ```bash
+STRATA_API_KEY="$(tr -d '\r\n' </srv/ai/secrets/inference_api_key)" \
 strata launch \
-  --family qwen4-35b-a3b \
-  --model Compact \
-  --context 64k \
-  --parallel 1 \
-  --vision off \
-  --access local \
-  --new-key \
-  --port 8080 \
+  --preset unbound-ai-host-64k \
+  --data-dir /srv/ai/inference/strata \
   --plan
 ```
 
 Review model paths, PLE location, RAM/VRAM estimates, access mode, and key
-handling. Then launch manually without `--plan`.
+handling. The installed model ID must be
+`qwen4-35b-a3b-custom-unbound-v1-4-compact`.
 
 ## llama.cpp validation
 
@@ -54,7 +50,7 @@ docker compose --env-file .env \
   --runtime auto \
   --base-url http://127.0.0.1:8080 \
   --api-key-file /srv/ai/secrets/inference_api_key \
-  --model qwen4-35b-a3b \
+  --model qwen4-35b-a3b-custom-unbound-v1-4-compact \
   --test-prompt \
   --output-dir ./reports
 ```
