@@ -2,7 +2,7 @@
 
 Generated from read-only checks at: `2026-12-14T23:47:37Z`
 
-Last updated: `2026-12-17T08:35:57Z`
+Last updated: `2026-12-17T09:15:17Z`
 
 Check summary:
 
@@ -10,7 +10,7 @@ Check summary:
 - ✅ `collect-host-inventory`
 - ✅ `phase1-health-check`
 - ✅ `phase2-gpu-probe`
-- ❌ `phase3-docker-probe`
+- ✅ `phase3-docker-probe`
 - ❌ `phase4-storage-audit`
 - ❌ `phase5-ollama-health-check`
 - ❌ `phase6-health-snapshot`
@@ -62,13 +62,13 @@ No further Phase 2 action is required unless the kernel or driver changes.
 
 ---
 
-## 2) Fix Phase 3 (Docker + NVIDIA runtime)
+## 2) Phase 3 (Docker + NVIDIA runtime) — completed
 
-Observed issue:
+Previously observed issue:
 
 - `docker` command missing
 
-Manual actions:
+Applied actions:
 
 ```bash
 sudo apt-get update
@@ -80,12 +80,28 @@ sudo systemctl enable --now docker
 sudo systemctl restart docker
 ```
 
-Then verify:
+Verification passed:
 
 ```bash
 ./scripts/phase3-docker-probe.sh --output-dir ./reports
 ./scripts/phase3-docker-probe.sh --run-gpu-test --output-dir ./reports
 ```
+
+Verified state:
+
+- Docker service: active
+- Docker Engine: `29.1.3`
+- Docker Compose: `2.40.3`
+- Docker endpoint: Unix socket only; no TCP endpoint
+- NVIDIA container runtime: registered
+- GPU container test: passed with `nvidia/cuda:12.4.1-base-ubuntu22.04`
+- Container-visible GPU: NVIDIA GeForce RTX 5060 Ti
+
+The user `wajih` is a member of the `docker` group. A fresh login session is
+required for that group membership to apply to the default shell.
+
+No further Phase 3 action is required unless Docker, the NVIDIA Container
+Toolkit, or group membership changes.
 
 ---
 
