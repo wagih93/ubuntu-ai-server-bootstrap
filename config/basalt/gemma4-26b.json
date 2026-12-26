@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "model": "/models/basalt/Gemma-4-26B-A4B-it-NVFP4-F8.basalt",
+      "alias": "gemma4-26b",
+      "gpu": 0,
+      "kv": "fp8",
+      "max-context": 65536
+    }
+  ],
+  "server": { "port": 8080 }
+}

@@ -82,6 +82,8 @@ Every runtime must provide:
 - One documented way to stop, update, and roll back.
 - No Docker socket, privileged mode, or public model port.
 
+Basalt is an optional third runtime (see `MODEL_PROFILES.md`).
+
 Strata is the primary Qwen4 host. llama.cpp is the compatibility/fallback host.
 Hermes runs on the remote PC and is a client, not another resident server.
 

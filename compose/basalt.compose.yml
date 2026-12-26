@@ -1,0 +1,55 @@
+# Basalt is built locally from a pinned commit (v0.11.0). Building needs no GPU.
+services:
+  basalt:
+    image: ${BASALT_IMAGE:-basalt:v0.11.0}
+    build:
+      context: https://github.com/jesdga95/basalt.git#14a54d72362ff3c92d15acc19fd3054cf20bc3b6
+    container_name: basalt
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${INFERENCE_BIND_ADDRESS:-127.0.0.1}:${BASALT_PORT:-8080}:8080"
+    # Appended to the image entrypoint (basalt serve --config /data/basalt_config.json --host 0.0.0.0).
+    command:
+      - --api-key-file
+      - /run/secrets/inference_api_key
+    environment:
+      NVIDIA_DRIVER_CAPABILITIES: compute,utility
+    volumes:
+      - ${MODELS_DIR:-/srv/ai/models}:/models:ro
+      # Must be writable by uid 1000.
+      - ${INFERENCE_STATE_DIR:-/srv/ai/inference}/basalt:/data
+      - ${BASALT_CONFIG_FILE:?Set BASALT_CONFIG_FILE (scripts/model.sh does this)}:/data/basalt_config.json:ro
+      # Must be readable by uid 1000.
+      - ${INFERENCE_API_KEY_FILE:-/srv/ai/secrets/inference_api_key}:/run/secrets/inference_api_key:ro
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 180s
+    # Basalt page-locks the experts it keeps in RAM.
+    ulimits:
+      memlock: -1
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 28g
+    cpus: "8.0"
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

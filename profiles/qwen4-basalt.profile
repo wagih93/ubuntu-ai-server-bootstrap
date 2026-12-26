@@ -1,0 +1,7 @@
+RUNTIME=basalt
+STATUS=candidate
+SUMMARY="Qwen4-35B-A3B NVFP4, 64K"
+MODEL_ID=qwen4
+BASALT_CONFIG=config/basalt/qwen4.json
+BASALT_PACK_REPO=jesdga/Qwen4-35B-A3B-Basalt
+BASALT_PACK_FILE=Qwen4-35B-A3B-NVFP4.basalt
