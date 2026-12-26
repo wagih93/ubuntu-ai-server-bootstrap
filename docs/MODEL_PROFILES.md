@@ -34,6 +34,9 @@ Left out on purpose:
 
 ## Before the first run
 
+**llama.cpp:** if your existing `.env` has `LLAMACPP_GPU_LAYERS=999`, change it
+to `auto`. A fixed layer count stops `--fit` from adjusting it.
+
 **Disk:** check free space on `/srv`. Approximate Strata 0.2.44 downloads are
 72 GB (Flash-Next), 38 GB (Mistral 5 Nano), 27-31 GB (Qwen4 Compact), 17 GB
 (Muse Glimmer) and 14 GB (Inkling 2 Mini).
