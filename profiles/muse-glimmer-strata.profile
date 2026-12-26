@@ -1,0 +1,7 @@
+RUNTIME=strata
+STATUS=candidate
+SUMMARY="Muse Glimmer 1.5 30B GSQ-RCO IQ3_S (about 17 GB download), 32K"
+MODEL_ID=auto
+STRATA_FAMILY=glimmer
+STRATA_MODEL=GSQ-RCO-IQ3_S
+STRATA_CONTEXT=32k

@@ -14,7 +14,7 @@ Usage:
   ./scripts/inference-health-check.sh [options]
 
 Options:
-  --runtime <auto|strata|llamacpp>  Runtime label (default: auto)
+  --runtime <auto|strata|llamacpp|basalt>  Runtime label (default: auto)
   --base-url <url>                   Server base URL (default: http://127.0.0.1:8080)
   --api-key-file <path>              Optional file containing the bearer token
   --model <id>                       Optional model ID for a prompt test
@@ -51,8 +51,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 case "$runtime" in
-auto|strata|llamacpp) ;;
-*) fail "Runtime must be auto, strata, or llamacpp" ;;
+auto|strata|llamacpp|basalt) ;;
+*) fail "Runtime must be auto, strata, llamacpp, or basalt" ;;
 esac
 
 if [[ "$test_prompt" -eq 1 && -z "$model" ]]; then

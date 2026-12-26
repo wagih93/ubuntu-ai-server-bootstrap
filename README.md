@@ -27,7 +27,7 @@ read-only inventory before applying any configuration.
 - Independent boot and storage verification without disk modification.
 - NVIDIA driver, Secure Boot, Docker, and NVIDIA Container Toolkit gates.
 - Explicit `/srv/ai` storage for models, runtime state, metrics, secrets, and backups.
-- A Strata launch/check workflow and a llama.cpp Compose profile.
+- Strata launch profiles, plus Basalt and llama.cpp Compose services.
 - OpenAI-compatible health checks for Hermes or other remote clients.
 - Host, GPU, container, request, queue, KV/context, and tokens-per-second telemetry.
 - Tailscale/UFW access controls, backups, restore tests, and public-repository hygiene.
@@ -69,6 +69,11 @@ Use **Unbound v1.4 Strata Compact** on 16 GB VRAM:
 llama.cpp remains the portable Q4_K_M fallback. Do not load both runtimes at
 once. See `docs/QWEN4_SETUP.md`, `docs/HERMES_CLIENT.md`, and
 `docs/MONITORING.md`.
+
+## Model profiles
+
+Switch between Strata, Basalt and llama.cpp models with `./scripts/model.sh`.
+See `docs/MODEL_PROFILES.md`.
 
 ## Runtime workflow
 

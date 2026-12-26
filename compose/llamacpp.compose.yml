@@ -18,7 +18,10 @@ services:
       - --parallel
       - ${LLAMACPP_PARALLEL:-1}
       - --n-gpu-layers
-      - ${LLAMACPP_GPU_LAYERS:-999}
+      - ${LLAMACPP_GPU_LAYERS:-auto}
+      # Keeps what does not fit in 16 GB of VRAM in system RAM.
+      - --fit
+      - "on"
       - --threads
       - ${LLAMACPP_THREADS:-6}
       - --flash-attn
@@ -35,7 +38,7 @@ services:
     healthcheck:
       test:
         - CMD-SHELL
-        - wget -qO- http://127.0.0.1:8080/health >/dev/null || exit 1
+        - curl -fsS http://127.0.0.1:8080/health >/dev/null || exit 1
       interval: 30s
       timeout: 10s
       retries: 10
