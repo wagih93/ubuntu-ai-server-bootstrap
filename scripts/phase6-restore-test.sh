@@ -91,6 +91,12 @@ if [[ "$restore_dir" != /srv/backups/* ]]; then
     fail "--restore-dir must be under /srv/backups for isolated restore testing"
 fi
 
+if [[ -n "$expected_path" ]]; then
+    if [[ "$expected_path" == /* || "$expected_path" == *"/../"* || "$expected_path" == "../"* || "$expected_path" == ".." ]]; then
+        fail "--expected-path must be a relative path beneath the restore directory"
+    fi
+fi
+
 if [[ -e "$restore_dir" ]]; then
     fail "Restore directory already exists: $restore_dir"
 fi
@@ -106,6 +112,39 @@ printf 'Backup archive: %s\n' "$backup_archive"
 printf 'Restore directory: %s\n' "$restore_dir"
 
 printf '\nExtracting archive...\n'
+case "$backup_archive" in
+*.tar.zst|*.tzst)
+    archive_members="$(tar --zstd -tf "$backup_archive")" || fail "Unable to list the restore archive"
+    archive_verbose_members="$(LC_ALL=C tar --zstd -tvf "$backup_archive")" || fail "Unable to inspect the restore archive"
+    ;;
+*.tar.gz|*.tgz)
+    archive_members="$(tar -tzf "$backup_archive")" || fail "Unable to list the restore archive"
+    archive_verbose_members="$(LC_ALL=C tar -tvzf "$backup_archive")" || fail "Unable to inspect the restore archive"
+    ;;
+*.tar)
+    archive_members="$(tar -tf "$backup_archive")" || fail "Unable to list the restore archive"
+    archive_verbose_members="$(LC_ALL=C tar -tvf "$backup_archive")" || fail "Unable to inspect the restore archive"
+    ;;
+*)
+    fail "Unsupported archive format: $backup_archive"
+    ;;
+esac
+
+while IFS= read -r member; do
+    [[ -n "$member" ]] || continue
+    if [[ "$member" == /* || "$member" == *"/../"* || "$member" == "../"* || "$member" == ".." ]]; then
+        fail "Unsafe archive member path rejected: $member"
+    fi
+done <<<"$archive_members"
+
+while IFS= read -r member_line; do
+    [[ -n "$member_line" ]] || continue
+    member_type="${member_line:0:1}"
+    if [[ "$member_type" != "-" && "$member_type" != "d" ]]; then
+        fail "Unsafe archive member type rejected (only regular files and directories allowed): ${member_line:1}"
+    fi
+done <<<"$archive_verbose_members"
+
 case "$backup_archive" in
 *.tar.zst|*.tzst)
     tar --zstd -xf "$backup_archive" -C "$restore_dir"
