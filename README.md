@@ -75,6 +75,9 @@ once. See `docs/QWEN4_SETUP.md`, `docs/HERMES_CLIENT.md`, and
 Switch between Strata, Basalt and llama.cpp models with `./scripts/model.sh`.
 See `docs/MODEL_PROFILES.md`.
 
+To preview or download the reviewed candidate model packs, see
+`docs/MODEL_DOWNLOADS.md` and run `./scripts/download-models.sh`.
+
 ## Runtime workflow
 
 ```bash

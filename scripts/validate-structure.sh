@@ -39,6 +39,8 @@ required_files=(
     "compose/basalt.compose.yml"
     "docs/MODEL_PROFILES.md"
     "scripts/model.sh"
+    "scripts/download-models.sh"
+    "docs/MODEL_DOWNLOADS.md"
     "config/basalt/qwen4.json"
     "config/basalt/gemma4-26b.json"
     "profiles/qwen4-unbound-strata.profile"
